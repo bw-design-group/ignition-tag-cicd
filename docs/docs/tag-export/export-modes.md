@@ -256,6 +256,82 @@ You can change the export mode for a configuration at any time:
 When changing export modes, you should perform a fresh export to ensure consistency. Different modes create different file structures, and mixing them can cause confusion.
 :::
 
+## UDT Instance Mode
+
+When Ignition exports UDT instances, it duplicates all member tags from the UDT definition into each instance's `tags` array — even when there are no overrides. This means any change to a UDT definition causes every instance's exported JSON to change, creating large diffs that obscure the actual meaningful changes in pull requests.
+
+The `udtInstanceMode` setting controls how UDT instance member tags are handled during export. It applies to all export modes.
+
+### Mode Comparison
+
+| Mode | Config Value | Behavior | Round-Trip Safe | Best For |
+|------|-------------|----------|----------------|----------|
+| **All Members (Ignition Default)** | `all` | Keeps all member tags | Yes | Full compatibility, no filtering |
+| **Minimal - Allow Overrides** | `minimalAllowOverride` | Strips non-overridden members | Yes | CI/CD workflows with meaningful diffs |
+| **Minimal - Remove Overrides** | `minimalSkipOverride` | Strips all members except those with parameters | No | Smallest possible output, definition-only tracking, enforces no overrides on UDTs |
+
+### How Override Detection Works
+
+A member tag is considered "overridden" if it has any property beyond `name` and `tagType` (e.g., `value`, `dataType`, `opcItemPath`). The check is recursive — if a member tag contains nested children, those children are checked individually.
+
+**Tags with `parameters` are always preserved** regardless of the mode, since parameters represent unique instance configuration (e.g., device addresses, binding paths) that cannot be derived from the UDT definition.
+
+### Example
+
+Given a UDT instance with three member tags:
+
+```json
+{
+  "name": "MyInstance",
+  "tagType": "UdtInstance",
+  "typeId": "MyUDT",
+  "parameters": {
+    "deviceName": { "dataType": "String", "value": "PLC-01" }
+  },
+  "tags": [
+    { "name": "Status", "tagType": "AtomicTag" },
+    { "name": "Speed", "tagType": "AtomicTag", "value": 100 },
+    { "name": "Alarm", "tagType": "AtomicTag" }
+  ]
+}
+```
+
+- **`all`** mode: All three member tags are kept as-is.
+- **`minimalAllowOverride`** mode: Only `Speed` is kept (it has a `value` override). `Status` and `Alarm` are stripped.
+- **`minimalSkipOverride`** mode: All three member tags are stripped (none have `parameters`).
+
+In all modes, the instance-level `parameters` (`deviceName`) is always preserved.
+
+### Configuration
+
+Set the mode in your `export-config.json`:
+
+```json
+{
+    "provider": "default",
+    "baseTagPath": "",
+    "sourcePath": "data/tags/structured",
+    "collisionPolicy": "o",
+    "exportMode": "structuredByType",
+    "udtInstanceMode": "minimalAllowOverride"
+}
+```
+
+Or select it in the Designer's Configuration Manager when adding or editing a configuration.
+
+:::tip
+For CI/CD workflows, `minimalAllowOverride` is recommended. It preserves meaningful overrides while eliminating the noise from inherited definition members, making pull request diffs much easier to review.
+:::
+
+:::info Round-Trip Behavior
+- **`all`** and **`minimalAllowOverride`** are round-trip idempotent — exporting and then re-importing will produce the same tag state. Overridden values are preserved, and non-overridden members are filled in from the UDT definition on import.
+- **`minimalSkipOverride`** is **not** round-trip safe. Because overrides are stripped on export, re-importing will revert any overridden values back to the UDT definition defaults. Use this mode only when you do not need to preserve instance-level overrides.
+:::
+
+:::warning
+When importing tags exported with `minimalAllowOverride` or `minimalSkipOverride`, Ignition will automatically fill in the missing member tags from the UDT definition. Ensure UDT definitions are imported before their instances.
+:::
+
 ## Advanced Considerations
 
 ### Performance Impact

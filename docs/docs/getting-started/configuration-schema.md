@@ -68,6 +68,16 @@ Below is the JSON schema for `export-config.json`:
                 "type": "boolean",
                 "description": "Whether to skip importing on startup if tags already exist in the baseTagPath",
                 "default": false
+            },
+            "udtInstanceMode": {
+                "type": "string",
+                "enum": [
+                    "all",
+                    "minimalAllowOverride",
+                    "minimalSkipOverride"
+                ],
+                "description": "Controls how UDT instance member tags are exported. 'all' keeps all members (Ignition default), 'minimalAllowOverride' strips non-overridden members, 'minimalSkipOverride' removes accidental overrides for all members but retains udt parameters.",
+                "default": "all"
             }
         }
     }
@@ -112,7 +122,8 @@ Here's an example `export-config.json` that conforms to the schema and shows dif
         "baseTagPath": "",
         "sourcePath": "data/tags/structured",
         "collisionPolicy": "o",
-        "exportMode": "structuredByType"
+        "exportMode": "structuredByType",
+        "udtInstanceMode": "minimalAllowOverride"
     }
 ]
 ```
@@ -133,6 +144,10 @@ Here's an example `export-config.json` that conforms to the schema and shows dif
   - `structuredByType`: Export tags into a directory structure based on type.
 - **`excludeUdtDefinitions`**: If `true`, excludes UDT definitions (`_types_` folder) from exports. Defaults to `false`.
 - **`skipStartupImportIfTagsExist`**: If `true`, skips importing on startup if tags already exist in the `baseTagPath`. Defaults to `false`.
+- **`udtInstanceMode`**: Controls how UDT instance member tags are handled during export:
+  - `all` (default): Keeps all member tags, matching Ignition's native behavior.
+  - `minimalAllowOverride`: Strips member tags that have no overrides. UDT Instance `parameters` are always preserved at any depth. Significantly reduces diff noise in version control.
+  - `minimalSkipOverride`: Strips all member tag overrides to ensure UDT Instances are never overriden. This includes memory tag values. Ensures no accidental overrides are maintained.
 
 ## Next Steps
 

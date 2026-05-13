@@ -1,6 +1,7 @@
 package dev.bwdesigngroup.ignition.tag_cicd.common.strategy;
 
 import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
+import dev.bwdesigngroup.ignition.tag_cicd.common.model.UdtInstanceMode;
 import com.inductiveautomation.ignition.common.gson.JsonObject;
 import com.inductiveautomation.ignition.gateway.tags.model.GatewayTagManager;
 
@@ -25,6 +26,7 @@ public interface TagExportImportStrategy {
      * @param filePath              The target file or directory path
      * @param deleteExisting        Whether to delete existing files before export
      * @param excludeUdtDefinitions Whether to exclude UDT definitions
+     * @param udtInstanceMode       How to handle UDT instance member tags
      * @throws IOException If an error occurs during export
      */
     void exportTagsToDisk(
@@ -35,7 +37,8 @@ public interface TagExportImportStrategy {
             boolean localPropsOnly,
             String filePath,
             boolean deleteExisting,
-            boolean excludeUdtDefinitions) throws IOException;
+            boolean excludeUdtDefinitions,
+            UdtInstanceMode udtInstanceMode) throws IOException;
 
     /**
      * Import tags from a source file or directory.

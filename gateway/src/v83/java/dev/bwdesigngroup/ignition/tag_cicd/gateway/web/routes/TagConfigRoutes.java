@@ -3,7 +3,7 @@ package dev.bwdesigngroup.ignition.tag_cicd.gateway.web.routes;
 import static com.inductiveautomation.ignition.gateway.dataroutes.HttpMethod.GET;
 import static com.inductiveautomation.ignition.gateway.dataroutes.RouteGroup.TYPE_JSON;
 
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,9 +19,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
-/**
- * Routes for accessing tag configuration data.
- */
 public class TagConfigRoutes {
     private static final Logger logger = LoggerFactory.getLogger(TagConfigRoutes.class.getName());
     private final RouteGroup routes;

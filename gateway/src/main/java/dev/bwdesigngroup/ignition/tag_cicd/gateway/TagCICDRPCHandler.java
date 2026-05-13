@@ -1,6 +1,7 @@
 package dev.bwdesigngroup.ignition.tag_cicd.gateway;
 
 import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
+import dev.bwdesigngroup.ignition.tag_cicd.common.model.UdtInstanceMode;
 import dev.bwdesigngroup.ignition.tag_cicd.common.constants.TagCICDConstants;
 import dev.bwdesigngroup.ignition.tag_cicd.common.TagCICDRPC;
 import dev.bwdesigngroup.ignition.tag_cicd.common.util.FileUtilities;
@@ -32,13 +33,15 @@ public class TagCICDRPCHandler implements TagCICDRPC {
 
     @Override
     public String exportTags(String provider, String baseTagPath, String filePath, boolean recursive,
-            boolean localPropsOnly, String exportMode, boolean deleteExisting, boolean excludeUdtDefinitions) {
+            boolean localPropsOnly, String exportMode, boolean deleteExisting, boolean excludeUdtDefinitions,
+            String udtInstanceMode) {
         JsonObject result = new JsonObject();
         try {
-            logger.info("RPC exportTags called: provider={}, baseTagPath={}, filePath={}, exportMode={}",
-                    provider, baseTagPath, filePath, exportMode);
+            logger.info("RPC exportTags called: provider={}, baseTagPath={}, filePath={}, exportMode={}, udtInstanceMode={}",
+                    provider, baseTagPath, filePath, exportMode, udtInstanceMode);
             TagExportUtilities.exportTagsToDisk(context.getTagManager(), provider, baseTagPath, recursive,
-                    localPropsOnly, filePath, exportMode, deleteExisting, excludeUdtDefinitions);
+                    localPropsOnly, filePath, exportMode, deleteExisting, excludeUdtDefinitions,
+                    UdtInstanceMode.fromCode(udtInstanceMode));
             result.addProperty("success", true);
             result.addProperty("filePath", filePath);
             result.addProperty("exportMode", exportMode);
@@ -129,12 +132,15 @@ public class TagCICDRPCHandler implements TagCICDRPC {
                 boolean excludeUdtDefinitions = config.has("excludeUdtDefinitions")
                         ? config.get("excludeUdtDefinitions").getAsBoolean()
                         : false;
+                UdtInstanceMode udtInstanceMode = config.has("udtInstanceMode")
+                        ? UdtInstanceMode.fromCode(config.get("udtInstanceMode").getAsString())
+                        : UdtInstanceMode.ALL;
 
-                logger.info("Exporting tags from config: filePath={}, provider={}, baseTagPath={}, exportMode={}",
-                        filePath, provider, baseTagPath, exportMode);
+                logger.info("Exporting tags from config: filePath={}, provider={}, baseTagPath={}, exportMode={}, udtInstanceMode={}",
+                        filePath, provider, baseTagPath, exportMode, udtInstanceMode.getCode());
 
                 TagExportUtilities.exportTagsToDisk(context.getTagManager(), provider, baseTagPath, true, false,
-                        filePath, exportMode, true, excludeUdtDefinitions);
+                        filePath, exportMode, true, excludeUdtDefinitions, udtInstanceMode);
 
                 exportResults.addProperty(filePath, "Exported successfully using " +
                         ExportMode.fromCode(exportMode).getDisplayName() + " mode");

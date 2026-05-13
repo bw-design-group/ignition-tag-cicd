@@ -3,9 +3,10 @@ package dev.bwdesigngroup.ignition.tag_cicd.designer.dialog;
 import dev.bwdesigngroup.ignition.tag_cicd.common.TagCICDRPC;
 import dev.bwdesigngroup.ignition.tag_cicd.common.constants.TagCICDConstants;
 import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
+import dev.bwdesigngroup.ignition.tag_cicd.common.model.UdtInstanceMode;
 import dev.bwdesigngroup.ignition.tag_cicd.designer.model.TagConfigManager;
+import dev.bwdesigngroup.ignition.tag_cicd.designer.rpc.GatewayRpcClient;
 import dev.bwdesigngroup.ignition.tag_cicd.designer.util.DialogUtilities;
-import com.inductiveautomation.ignition.client.gateway_interface.ModuleRPCFactory;
 import com.inductiveautomation.ignition.common.gson.JsonElement;
 import com.inductiveautomation.ignition.common.gson.JsonObject;
 import com.inductiveautomation.ignition.common.tags.model.TagPath;
@@ -44,6 +45,7 @@ public class TagConfigEditorDialog extends JDialog {
     private final JComboBox<String> exportModeComboBox;
     private final JComboBox<String> collisionPolicyComboBox;
     private final JCheckBox includeUdtDefinitionsCheckBox;
+    private final JComboBox<String> udtInstanceModeComboBox;
     private final JLabel selectionStatusLabel;
     private final JLabel validationWarningLabel;
 
@@ -59,7 +61,7 @@ public class TagConfigEditorDialog extends JDialog {
         this.configManager = configManager;
 
         try {
-            TagCICDRPC rpc = ModuleRPCFactory.create(TagCICDConstants.MODULE_ID, TagCICDRPC.class);
+            TagCICDRPC rpc = new GatewayRpcClient().getRpc();
             INSTALL_DIR_PREFIX = rpc.getInstallDirectory() + File.separator;
         } catch (Exception e) {
             logger.warn("Could not fetch install directory, using placeholder", e);
@@ -110,6 +112,19 @@ public class TagConfigEditorDialog extends JDialog {
 
         includeUdtDefinitionsCheckBox = new JCheckBox("Include UDT Definitions");
 
+        JLabel udtInstanceModeLabel = new JLabel("UDT Instance Mode:");
+        String[] udtInstanceModes = Arrays.stream(UdtInstanceMode.values())
+                .map(UdtInstanceMode::getDisplayName)
+                .toArray(String[]::new);
+        udtInstanceModeComboBox = new JComboBox<>(udtInstanceModes);
+        udtInstanceModeComboBox.setSelectedItem(UdtInstanceMode.ALL.getDisplayName());
+        udtInstanceModeComboBox.setToolTipText(
+                "<html>" +
+                        "<b>All Members:</b> Keep all UDT instance member tags (default)<br>" +
+                        "<b>Overrides Only:</b> Only keep member tags with overrides (reduces diff noise)<br>" +
+                        "<b>No Members:</b> Strip all member tags from UDT instances" +
+                        "</html>");
+
         // Populate fields if editing
         if (config != null) {
             String provider = config.get("provider").getAsString();
@@ -139,6 +154,10 @@ public class TagConfigEditorDialog extends JDialog {
             boolean includeUdtDefinitions = !config.has("excludeUdtDefinitions") ||
                     !config.get("excludeUdtDefinitions").getAsBoolean();
             includeUdtDefinitionsCheckBox.setSelected(includeUdtDefinitions);
+            if (config.has("udtInstanceMode")) {
+                UdtInstanceMode mode = UdtInstanceMode.fromCode(config.get("udtInstanceMode").getAsString());
+                udtInstanceModeComboBox.setSelectedItem(mode.getDisplayName());
+            }
         } else {
             providerComboBox.setSelectedIndex(0);
             exportModeComboBox.setSelectedItem(ExportMode.INDIVIDUAL_FILES.getDisplayName());
@@ -304,6 +323,17 @@ public class TagConfigEditorDialog extends JDialog {
         gbc.gridy = 9;
         gbc.gridwidth = 2;
         formPanel.add(includeUdtDefinitionsCheckBox, gbc);
+
+        // UDT Instance Mode row
+        gbc.gridx = 0;
+        gbc.gridy = 10;
+        gbc.gridwidth = 1;
+        gbc.weightx = 0.0;
+        formPanel.add(udtInstanceModeLabel, gbc);
+        gbc.gridx = 1;
+        gbc.gridwidth = 1;
+        gbc.weightx = 1.0;
+        formPanel.add(udtInstanceModeComboBox, gbc);
 
         contentPanel.add(formPanel, BorderLayout.CENTER);
 
@@ -663,6 +693,16 @@ public class TagConfigEditorDialog extends JDialog {
 
             if (isRootSelection && !includeUdtDefinitionsCheckBox.isSelected()) {
                 configObject.addProperty("excludeUdtDefinitions", true);
+            }
+
+            String udtModeDisplayName = (String) udtInstanceModeComboBox.getSelectedItem();
+            for (UdtInstanceMode mode : UdtInstanceMode.values()) {
+                if (mode.getDisplayName().equals(udtModeDisplayName)) {
+                    if (mode != UdtInstanceMode.ALL) {
+                        configObject.addProperty("udtInstanceMode", mode.getCode());
+                    }
+                    break;
+                }
             }
 
             dispose();

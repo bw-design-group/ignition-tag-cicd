@@ -12,7 +12,7 @@ import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
 import dev.bwdesigngroup.ignition.tag_cicd.common.util.FileUtilities;
 import dev.bwdesigngroup.ignition.tag_cicd.common.util.TagConfigUtilities;
 import dev.bwdesigngroup.ignition.tag_cicd.common.util.TagImportUtilities;
-import dev.bwdesigngroup.ignition.tag_cicd.common.util.WebUtilities;
+import dev.bwdesigngroup.ignition.tag_cicd.gateway.util.WebUtilities;
 import com.inductiveautomation.ignition.common.gson.JsonObject;
 import com.inductiveautomation.ignition.common.tags.TagUtilities;
 import com.inductiveautomation.ignition.gateway.dataroutes.RequestContext;

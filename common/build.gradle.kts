@@ -2,14 +2,19 @@ plugins {
     `java-library`
 }
 
+val ignitionTarget = rootProject.findProperty("ignitionTarget")?.toString() ?: "8.3"
+val sdkVersion = if (ignitionTarget == "8.1") "8.1.44" else libs.versions.ignition.sdk.get()
+
 java {
-    toolchain {
-        // Set Java version to 17
-        languageVersion.set(JavaLanguageVersion.of(17))
-    }
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+sourceSets.main {
+    java.srcDir(if (ignitionTarget == "8.1") "src/v81/java" else "src/v83/java")
 }
 
 dependencies {
-    compileOnly(libs.ignition.common)
-    compileOnly(libs.ignition.gateway.api)
+    compileOnly("com.inductiveautomation.ignitionsdk:ignition-common:$sdkVersion")
+    compileOnly("com.inductiveautomation.ignitionsdk:gateway-api:$sdkVersion")
 }

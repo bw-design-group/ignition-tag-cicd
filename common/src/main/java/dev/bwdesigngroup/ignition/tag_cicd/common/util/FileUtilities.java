@@ -11,7 +11,6 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -36,9 +35,10 @@ public class FileUtilities {
 
 	/**
 	 * Sorts the given JSON element recursively. This method will sort the keys in
-	 * JSON objects and the elements in JSON arrays. This method is useful for
-	 * comparing JSON objects that may have the same elements but in a different
-	 * order.
+	 * JSON objects and the elements in JSON arrays. For arrays of objects that
+	 * contain a "name" field (e.g., tag arrays), elements are sorted by their name
+	 * to produce stable, deterministic output that minimizes diffs when only values
+	 * change. Other arrays are sorted by their string representation.
 	 *
 	 * @param element the JSON element to sort
 	 * @return the sorted JSON element
@@ -57,18 +57,34 @@ public class FileUtilities {
 			JsonArray array = element.getAsJsonArray();
 			JsonArray sortedArray = new JsonArray();
 
-			List<String> elementStrings = new ArrayList<>();
+			// Check if this is an array of named objects (e.g., tag arrays)
+			boolean allNamedObjects = array.size() > 0;
 			for (JsonElement arrayElement : array) {
-				elementStrings.add(arrayElement.toString());
+				if (!arrayElement.isJsonObject() || !arrayElement.getAsJsonObject().has("name")) {
+					allNamedObjects = false;
+					break;
+				}
 			}
-			Collections.sort(elementStrings);
 
-			for (String elementString : elementStrings) {
+			if (allNamedObjects) {
+				// Sort by name field for stable ordering that minimizes diffs
+				List<JsonObject> objects = new ArrayList<>();
 				for (JsonElement arrayElement : array) {
-					if (arrayElement.toString().equals(elementString)) {
-						sortedArray.add(sortJsonElementRecursively(arrayElement));
-						break;
-					}
+					objects.add(arrayElement.getAsJsonObject());
+				}
+				objects.sort((a, b) -> a.get("name").getAsString().compareTo(b.get("name").getAsString()));
+				for (JsonObject obj : objects) {
+					sortedArray.add(sortJsonElementRecursively(obj));
+				}
+			} else {
+				// Fall back to string-based sorting for other arrays
+				List<JsonElement> elements = new ArrayList<>();
+				for (JsonElement arrayElement : array) {
+					elements.add(arrayElement);
+				}
+				elements.sort((a, b) -> a.toString().compareTo(b.toString()));
+				for (JsonElement el : elements) {
+					sortedArray.add(sortJsonElementRecursively(el));
 				}
 			}
 

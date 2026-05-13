@@ -9,3 +9,6 @@ ignition.signing.certPassword=the_password_for_your_cert
 
 # To deploy automatiaclly to a testing gateway, set this variable
 # hostGateway=https://tag-cicd.localtest.me:443
+
+# Ignition SDK target version: "8.1" or "8.3" (default)
+ignitionTarget=8.3

@@ -9,16 +9,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import dev.bwdesigngroup.ignition.tag_cicd.common.util.TagDeleteUtilities;
-import dev.bwdesigngroup.ignition.tag_cicd.common.util.WebUtilities;
+import dev.bwdesigngroup.ignition.tag_cicd.gateway.util.WebUtilities;
 import com.inductiveautomation.ignition.common.gson.JsonObject;
 import com.inductiveautomation.ignition.gateway.dataroutes.RequestContext;
 import com.inductiveautomation.ignition.gateway.dataroutes.RouteGroup;
 import com.inductiveautomation.ignition.gateway.model.GatewayContext;
 import com.inductiveautomation.ignition.gateway.tags.model.GatewayTagManager;
 
-/**
- * @author Keith Gamble
- */
 public class TagDeleteRoutes {
 	private static final Logger logger = LoggerFactory.getLogger(TagDeleteRoutes.class.getName());
 	private final RouteGroup routes;

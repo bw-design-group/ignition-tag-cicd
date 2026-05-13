@@ -2,8 +2,8 @@ package dev.bwdesigngroup.ignition.tag_cicd.designer.dialog;
 
 import dev.bwdesigngroup.ignition.tag_cicd.common.TagCICDRPC;
 import dev.bwdesigngroup.ignition.tag_cicd.common.constants.TagCICDConstants;
+import dev.bwdesigngroup.ignition.tag_cicd.designer.rpc.GatewayRpcClient;
 import dev.bwdesigngroup.ignition.tag_cicd.designer.util.DialogUtilities;
-import com.inductiveautomation.ignition.client.gateway_interface.ModuleRPCFactory;
 import com.inductiveautomation.ignition.common.gson.Gson;
 import com.inductiveautomation.ignition.common.gson.JsonArray;
 import com.inductiveautomation.ignition.common.gson.JsonElement;
@@ -127,7 +127,7 @@ public class TagConfigOperationDialog extends JDialog {
 
     private JsonArray fetchTagConfigs() {
         try {
-            TagCICDRPC rpc = ModuleRPCFactory.create(TagCICDConstants.MODULE_ID, TagCICDRPC.class);
+            TagCICDRPC rpc = new GatewayRpcClient().getRpc();
             String configJson = rpc.getTagConfig();
             return gson.fromJson(configJson, JsonArray.class);
         } catch (Exception e) {
@@ -285,7 +285,7 @@ public class TagConfigOperationDialog extends JDialog {
             protected Void doInBackground() {
                 ExecutorService executor = Executors.newSingleThreadExecutor();
                 try {
-                    TagCICDRPC rpc = ModuleRPCFactory.create(TagCICDConstants.MODULE_ID, TagCICDRPC.class);
+                    TagCICDRPC rpc = new GatewayRpcClient().getRpc();
                     for (JsonObject config : selectedConfigs) {
                         String filePath = config.get("sourcePath").getAsString();
                         String provider = config.get("provider").getAsString();
@@ -294,9 +294,12 @@ public class TagConfigOperationDialog extends JDialog {
                         boolean excludeUdtDefinitions = config.has("excludeUdtDefinitions")
                                 ? config.get("excludeUdtDefinitions").getAsBoolean()
                                 : false;
+                        String udtInstanceMode = config.has("udtInstanceMode")
+                                ? config.get("udtInstanceMode").getAsString()
+                                : "all";
 
                         Callable<String> exportTask = () -> rpc.exportTags(provider, baseTagPath, filePath, true, false,
-                                exportMode, true, excludeUdtDefinitions);
+                                exportMode, true, excludeUdtDefinitions, udtInstanceMode);
                         Future<String> future = executor.submit(exportTask);
 
                         String result;
@@ -347,7 +350,7 @@ public class TagConfigOperationDialog extends JDialog {
             protected Void doInBackground() {
                 ExecutorService executor = Executors.newSingleThreadExecutor();
                 try {
-                    TagCICDRPC rpc = ModuleRPCFactory.create(TagCICDConstants.MODULE_ID, TagCICDRPC.class);
+                    TagCICDRPC rpc = new GatewayRpcClient().getRpc();
                     for (JsonObject config : selectedConfigs) {
                         String filePath = config.get("sourcePath").getAsString();
                         String provider = config.get("provider").getAsString();

@@ -3,10 +3,12 @@ package dev.bwdesigngroup.ignition.tag_cicd.gateway;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.nio.file.Path;
+import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import dev.bwdesigngroup.ignition.tag_cicd.common.TagCICDRPC;
 import dev.bwdesigngroup.ignition.tag_cicd.common.constants.TagCICDConstants;
 import dev.bwdesigngroup.ignition.tag_cicd.common.util.TagImportUtilities;
 import dev.bwdesigngroup.ignition.tag_cicd.common.util.TagConfigUtilities;
@@ -14,21 +16,21 @@ import dev.bwdesigngroup.ignition.tag_cicd.gateway.web.routes.TagExportRoutes;
 import dev.bwdesigngroup.ignition.tag_cicd.gateway.web.routes.TagImportRoutes;
 import dev.bwdesigngroup.ignition.tag_cicd.gateway.web.routes.TagConfigRoutes;
 import dev.bwdesigngroup.ignition.tag_cicd.gateway.web.routes.TagDeleteRoutes;
-import com.inductiveautomation.ignition.common.gson.Gson;
 import com.inductiveautomation.ignition.common.gson.JsonArray;
 import com.inductiveautomation.ignition.common.gson.JsonElement;
 import com.inductiveautomation.ignition.common.gson.JsonObject;
 import com.inductiveautomation.ignition.common.gson.JsonParser;
 import com.inductiveautomation.ignition.common.licensing.LicenseState;
-import com.inductiveautomation.ignition.gateway.clientcomm.ClientReqSession;
 import com.inductiveautomation.ignition.gateway.dataroutes.RouteGroup;
 import com.inductiveautomation.ignition.gateway.model.AbstractGatewayModuleHook;
 import com.inductiveautomation.ignition.gateway.model.GatewayContext;
+import com.inductiveautomation.ignition.gateway.rpc.GatewayRpcImplementation;
 
 public class TagCICDGatewayHook extends AbstractGatewayModuleHook {
 
     private final Logger logger = LoggerFactory.getLogger(getClass());
     public static GatewayContext context;
+    private TagCICDRPCHandler rpcHandler;
 
     @Override
     public void setup(GatewayContext context) {
@@ -39,8 +41,7 @@ public class TagCICDGatewayHook extends AbstractGatewayModuleHook {
     @Override
     public void startup(LicenseState activationState) {
         logger.info("Starting up TagCICDGatewayHook");
-        // Perform startup import immediately - the conservative tag existence check
-        // will handle the timing issues properly
+        rpcHandler = new TagCICDRPCHandler(context);
         performInitialTagImport();
     }
 
@@ -63,22 +64,22 @@ public class TagCICDGatewayHook extends AbstractGatewayModuleHook {
                 String baseTagPath = config.get("baseTagPath").getAsString();
                 String collisionPolicy = config.get("collisionPolicy").getAsString();
                 String exportMode = config.get("exportMode").getAsString();
-                
-                boolean skipStartupImportIfTagsExist = config.has("skipStartupImportIfTagsExist") 
+
+                boolean skipStartupImportIfTagsExist = config.has("skipStartupImportIfTagsExist")
                         && config.get("skipStartupImportIfTagsExist").getAsBoolean();
 
-                logger.info("Processing config for provider " + provider + " with baseTagPath '" + baseTagPath + 
+                logger.info("Processing config for provider " + provider + " with baseTagPath '" + baseTagPath +
                            "', skipStartupImportIfTagsExist=" + skipStartupImportIfTagsExist);
 
                 if (skipStartupImportIfTagsExist) {
                     boolean tagsExist = TagConfigUtilities.tagsExistInPath(context.getTagManager(), provider, baseTagPath);
                     logger.info("Tags exist check for provider " + provider + " path '" + baseTagPath + "': " + tagsExist);
                     if (tagsExist) {
-                        logger.info("Skipping import for provider " + provider + " and path " + baseTagPath 
+                        logger.info("Skipping import for provider " + provider + " and path " + baseTagPath
                                 + " because tags already exist and skipStartupImportIfTagsExist is true");
                         continue;
                     } else {
-                        logger.info("No existing tags found in provider " + provider + " path '" + baseTagPath + 
+                        logger.info("No existing tags found in provider " + provider + " path '" + baseTagPath +
                                    "', proceeding with import");
                     }
                 }
@@ -109,9 +110,8 @@ public class TagCICDGatewayHook extends AbstractGatewayModuleHook {
     }
 
     @Override
-    public Object getRPCHandler(ClientReqSession session, String projectName) {
-        logger.debug("Creating RPC Handler for session: " + session.getId() + ", project: " + projectName);
-        return new TagCICDRPCHandler(context);
+    public Optional<GatewayRpcImplementation> getRpcImplementation() {
+        return Optional.of(GatewayRpcImplementation.of(TagCICDRPC.SERIALIZER, rpcHandler));
     }
 
     @Override

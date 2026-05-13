@@ -3,8 +3,8 @@ package dev.bwdesigngroup.ignition.tag_cicd.designer.dialog;
 import dev.bwdesigngroup.ignition.tag_cicd.common.TagCICDRPC;
 import dev.bwdesigngroup.ignition.tag_cicd.common.constants.TagCICDConstants;
 import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
+import dev.bwdesigngroup.ignition.tag_cicd.designer.rpc.GatewayRpcClient;
 import dev.bwdesigngroup.ignition.tag_cicd.designer.util.DialogUtilities;
-import com.inductiveautomation.ignition.client.gateway_interface.ModuleRPCFactory;
 import com.inductiveautomation.ignition.common.gson.Gson;
 import com.inductiveautomation.ignition.common.tags.model.TagManager;
 import com.inductiveautomation.ignition.common.tags.model.TagProvider;
@@ -248,7 +248,7 @@ public class TagImportDialog extends JDialog {
     private String[] getTagProviders() {
         try {
             // Get tag providers via RPC
-            TagCICDRPC rpc = ModuleRPCFactory.create(TagCICDConstants.MODULE_ID, TagCICDRPC.class);
+            TagCICDRPC rpc = new GatewayRpcClient().getRpc();
             String providersStr = rpc.getTagProviders();
             String[] providers = new Gson().fromJson(providersStr, String[].class);
             

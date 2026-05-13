@@ -1,6 +1,7 @@
 package dev.bwdesigngroup.ignition.tag_cicd.common.strategy;
 
 import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
+import dev.bwdesigngroup.ignition.tag_cicd.common.model.UdtInstanceMode;
 import dev.bwdesigngroup.ignition.tag_cicd.common.util.FileUtilities;
 import dev.bwdesigngroup.ignition.tag_cicd.common.util.TagConfigUtilities;
 import dev.bwdesigngroup.ignition.tag_cicd.common.util.TagExportUtilities;
@@ -48,7 +49,8 @@ public class StructuredFilesExportStrategy implements TagExportImportStrategy {
             boolean localPropsOnly,
             String filePath,
             boolean deleteExisting,
-            boolean excludeUdtDefinitions) throws IOException {
+            boolean excludeUdtDefinitions,
+            UdtInstanceMode udtInstanceMode) throws IOException {
         try {
             logger.info(
                     "Exporting tags in structured format: provider={}, baseTagPath={}, filePath={}, recursive={}, deleteExisting={}",
@@ -60,6 +62,8 @@ public class StructuredFilesExportStrategy implements TagExportImportStrategy {
 
             // Convert to JSON
             JsonObject tagsJson = TagExportUtilities.convertToJsonObject(tagConfigurationModel);
+
+            TagExportUtilities.filterUdtInstanceMembers(tagsJson, udtInstanceMode);
 
             // Ensure directory exists
             String directoryPath = ensureDirectoryPath(filePath);

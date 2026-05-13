@@ -1,6 +1,7 @@
 package dev.bwdesigngroup.ignition.tag_cicd.designer.dialog;
 
 import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
+import dev.bwdesigngroup.ignition.tag_cicd.common.model.UdtInstanceMode;
 import dev.bwdesigngroup.ignition.tag_cicd.designer.model.TagConfigManager;
 import dev.bwdesigngroup.ignition.tag_cicd.designer.util.DialogUtilities;
 import com.inductiveautomation.ignition.client.icons.VectorIcons;
@@ -41,7 +42,7 @@ import org.slf4j.LoggerFactory;
 public class TagConfigManagerDialog extends JDialog {
     private static final Logger logger = LoggerFactory.getLogger(TagConfigManagerDialog.class.getName());
     private static final String[] TABLE_COLUMNS = {
-            "Provider", "Base Tag Path", "Export Path", "Export Mode", "Collision Policy", "Include UDT Defs"
+            "Provider", "Base Tag Path", "Export Path", "Export Mode", "Collision Policy", "Include UDT Defs", "UDT Instance Mode"
     };
 
     private final DesignerContext context;
@@ -182,6 +183,7 @@ public class TagConfigManagerDialog extends JDialog {
         configTable.getColumnModel().getColumn(3).setPreferredWidth(120); // Export Mode
         configTable.getColumnModel().getColumn(4).setPreferredWidth(100); // Collision Policy
         configTable.getColumnModel().getColumn(5).setPreferredWidth(80); // Include UDT Defs
+        configTable.getColumnModel().getColumn(6).setPreferredWidth(110); // UDT Instance Mode
 
         // Double-click to edit
         configTable.addMouseListener(new MouseAdapter() {
@@ -313,13 +315,21 @@ public class TagConfigManagerDialog extends JDialog {
             boolean includeUdtDefinitions = !config.has("excludeUdtDefinitions") ||
                     !config.get("excludeUdtDefinitions").getAsBoolean();
 
+            // Get UDT instance mode display name
+            String udtInstanceModeDisplay = UdtInstanceMode.ALL.getDisplayName();
+            if (config.has("udtInstanceMode")) {
+                udtInstanceModeDisplay = UdtInstanceMode.fromCode(
+                        config.get("udtInstanceMode").getAsString()).getDisplayName();
+            }
+
             Object[] rowData = {
                     provider,
                     baseTagPath.isEmpty() ? "[Provider Root]" : baseTagPath,
                     sourcePath,
                     exportModeDisplay,
                     collisionPolicyDisplay,
-                    includeUdtDefinitions
+                    includeUdtDefinitions,
+                    udtInstanceModeDisplay
             };
 
             tableModel.addRow(rowData);

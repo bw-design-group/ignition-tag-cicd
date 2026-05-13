@@ -3,8 +3,8 @@ package dev.bwdesigngroup.ignition.tag_cicd.designer.dialog;
 import dev.bwdesigngroup.ignition.tag_cicd.common.TagCICDRPC;
 import dev.bwdesigngroup.ignition.tag_cicd.common.constants.TagCICDConstants;
 import dev.bwdesigngroup.ignition.tag_cicd.designer.model.TagConfigManager;
+import dev.bwdesigngroup.ignition.tag_cicd.designer.rpc.GatewayRpcClient;
 import dev.bwdesigngroup.ignition.tag_cicd.designer.util.DialogUtilities;
-import com.inductiveautomation.ignition.client.gateway_interface.ModuleRPCFactory;
 import com.inductiveautomation.ignition.common.gson.Gson;
 import com.inductiveautomation.ignition.common.gson.JsonArray;
 import com.inductiveautomation.ignition.common.gson.JsonElement;
@@ -253,7 +253,7 @@ public class SelectiveTagExportDialog extends JDialog {
         matchingConfigs.clear();
         
         try {
-            TagCICDRPC rpc = ModuleRPCFactory.create(TagCICDConstants.MODULE_ID, TagCICDRPC.class);
+            TagCICDRPC rpc = new GatewayRpcClient().getRpc();
             String configJson = rpc.getTagConfig();
             JsonArray configs = gson.fromJson(configJson, JsonArray.class);
             
@@ -353,16 +353,19 @@ public class SelectiveTagExportDialog extends JDialog {
             protected Void doInBackground() {
                 ExecutorService executor = Executors.newSingleThreadExecutor();
                 try {
-                    TagCICDRPC rpc = ModuleRPCFactory.create(TagCICDConstants.MODULE_ID, TagCICDRPC.class);
+                    TagCICDRPC rpc = new GatewayRpcClient().getRpc();
                     
                     int completed = 0;
                     for (JsonObject config : matchingConfigs) {
                         String configBaseTagPath = config.get("baseTagPath").getAsString();
                         String sourcePath = config.get("sourcePath").getAsString();
                         String exportMode = config.get("exportMode").getAsString();
-                        boolean excludeUdtDefinitions = config.has("excludeUdtDefinitions") 
-                            ? config.get("excludeUdtDefinitions").getAsBoolean() 
+                        boolean excludeUdtDefinitions = config.has("excludeUdtDefinitions")
+                            ? config.get("excludeUdtDefinitions").getAsBoolean()
                             : false;
+                        String udtInstanceMode = config.has("udtInstanceMode")
+                            ? config.get("udtInstanceMode").getAsString()
+                            : "all";
                         
                         // Calculate the target file path based on export mode
                         final String targetFilePath;
@@ -441,9 +444,9 @@ public class SelectiveTagExportDialog extends JDialog {
                                                              exportMode, excludeUdtDefinitions, configBaseTagPath));
                             } else {
                                 // For individual files mode, use the regular export (already works correctly)
-                                future = executor.submit(() -> 
-                                    rpc.exportTags(selectedProvider, actualExportPath, targetFilePath, true, false, 
-                                                 exportMode, true, excludeUdtDefinitions));
+                                future = executor.submit(() ->
+                                    rpc.exportTags(selectedProvider, actualExportPath, targetFilePath, true, false,
+                                                 exportMode, true, excludeUdtDefinitions, udtInstanceMode));
                             }
                             
                             String result = future.get(RPC_TIMEOUT_SECONDS, TimeUnit.SECONDS);

@@ -1,6 +1,7 @@
 package dev.bwdesigngroup.ignition.tag_cicd.common.strategy;
 
 import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
+import dev.bwdesigngroup.ignition.tag_cicd.common.model.UdtInstanceMode;
 import dev.bwdesigngroup.ignition.tag_cicd.common.util.FileUtilities;
 import dev.bwdesigngroup.ignition.tag_cicd.common.util.TagConfigUtilities;
 import dev.bwdesigngroup.ignition.tag_cicd.common.util.TagExportUtilities;
@@ -44,7 +45,8 @@ public class SingleFileExportStrategy implements TagExportImportStrategy {
             boolean localPropsOnly,
             String filePath,
             boolean deleteExisting,
-            boolean excludeUdtDefinitions) throws IOException {
+            boolean excludeUdtDefinitions,
+            UdtInstanceMode udtInstanceMode) throws IOException {
         try {
             logger.info(
                     "Exporting tags as single file: provider={}, baseTagPath={}, filePath={}, recursive={}, deleteExisting={}",
@@ -53,6 +55,8 @@ public class SingleFileExportStrategy implements TagExportImportStrategy {
             TagConfigurationModel tagConfigurationModel = TagConfigUtilities.getTagConfigurationModel(
                     tagManager, provider, baseTagPath, recursive, localPropsOnly);
             JsonObject tagsJson = TagExportUtilities.convertToJsonObject(tagConfigurationModel);
+
+            TagExportUtilities.filterUdtInstanceMembers(tagsJson, udtInstanceMode);
 
             if (excludeUdtDefinitions) {
                 tagsJson = TagExportUtilities.removeUdtDefinitions(tagsJson);

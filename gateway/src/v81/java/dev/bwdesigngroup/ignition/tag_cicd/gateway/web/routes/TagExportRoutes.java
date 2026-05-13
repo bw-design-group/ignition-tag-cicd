@@ -9,8 +9,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
+import dev.bwdesigngroup.ignition.tag_cicd.common.model.UdtInstanceMode;
 import dev.bwdesigngroup.ignition.tag_cicd.common.util.TagExportUtilities;
-import dev.bwdesigngroup.ignition.tag_cicd.common.util.WebUtilities;
+import dev.bwdesigngroup.ignition.tag_cicd.gateway.util.WebUtilities;
 import com.inductiveautomation.ignition.common.gson.JsonObject;
 import com.inductiveautomation.ignition.gateway.dataroutes.RequestContext;
 import com.inductiveautomation.ignition.gateway.dataroutes.RouteGroup;
@@ -81,13 +82,15 @@ public class TagExportRoutes {
 
 			boolean deleteExisting = Boolean.parseBoolean(requestContext.getParameter("deleteExisting"));
 			boolean excludeUdtDefinitions = Boolean.parseBoolean(requestContext.getParameter("excludeUdtDefinitions"));
+			UdtInstanceMode udtInstanceMode = UdtInstanceMode.fromCode(requestContext.getParameter("udtInstanceMode"));
 
 			TagExportUtilities.exportTagsToDisk(tagManager, provider, baseTagPath, recursive, localPropsOnly, filePath,
-					exportMode, deleteExisting, excludeUdtDefinitions);
+					exportMode, deleteExisting, excludeUdtDefinitions, udtInstanceMode);
 
 			responseObject.addProperty("status", "success");
 			responseObject.addProperty("filePath", filePath);
 			responseObject.addProperty("exportMode", exportMode);
+			responseObject.addProperty("udtInstanceMode", udtInstanceMode.getCode());
 			if (excludeUdtDefinitions) {
 				responseObject.addProperty("excludedUdtDefinitions", true);
 			}

@@ -3,7 +3,7 @@ package dev.bwdesigngroup.ignition.tag_cicd.designer.model;
 import dev.bwdesigngroup.ignition.tag_cicd.common.TagCICDRPC;
 import dev.bwdesigngroup.ignition.tag_cicd.common.constants.TagCICDConstants;
 import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
-import com.inductiveautomation.ignition.client.gateway_interface.ModuleRPCFactory;
+import dev.bwdesigngroup.ignition.tag_cicd.designer.rpc.GatewayRpcClient;
 import com.inductiveautomation.ignition.common.gson.Gson;
 import com.inductiveautomation.ignition.common.gson.GsonBuilder;
 import com.inductiveautomation.ignition.common.gson.JsonArray;
@@ -35,12 +35,13 @@ public class TagConfigManager {
 
     private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final GatewayRpcClient rpcClient = new GatewayRpcClient();
     private JsonArray configArray = new JsonArray();
     private TagCICDRPC rpc;
 
     public TagConfigManager() {
         try {
-            rpc = ModuleRPCFactory.create(TagCICDConstants.MODULE_ID, TagCICDRPC.class);
+            rpc = rpcClient.getRpc();
         } catch (Exception e) {
             logger.error("Failed to create RPC handler", e);
         }
@@ -170,9 +171,12 @@ public class TagConfigManager {
             boolean excludeUdtDefinitions = config.has("excludeUdtDefinitions")
                     ? config.get("excludeUdtDefinitions").getAsBoolean()
                     : false;
+            String udtInstanceMode = config.has("udtInstanceMode")
+                    ? config.get("udtInstanceMode").getAsString()
+                    : "all";
 
             Future<String> future = executor.submit(() -> rpc.exportTags(
-                    provider, baseTagPath, filePath, true, false, exportMode, true, excludeUdtDefinitions));
+                    provider, baseTagPath, filePath, true, false, exportMode, true, excludeUdtDefinitions, udtInstanceMode));
 
             return future.get(RPC_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         } catch (Exception e) {

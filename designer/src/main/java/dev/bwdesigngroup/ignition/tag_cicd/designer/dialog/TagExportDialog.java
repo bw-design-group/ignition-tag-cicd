@@ -3,8 +3,9 @@ package dev.bwdesigngroup.ignition.tag_cicd.designer.dialog;
 import dev.bwdesigngroup.ignition.tag_cicd.common.TagCICDRPC;
 import dev.bwdesigngroup.ignition.tag_cicd.common.constants.TagCICDConstants;
 import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
+import dev.bwdesigngroup.ignition.tag_cicd.common.model.UdtInstanceMode;
+import dev.bwdesigngroup.ignition.tag_cicd.designer.rpc.GatewayRpcClient;
 import dev.bwdesigngroup.ignition.tag_cicd.designer.util.DialogUtilities;
-import com.inductiveautomation.ignition.client.gateway_interface.ModuleRPCFactory;
 import com.inductiveautomation.ignition.common.gson.Gson;
 import com.inductiveautomation.ignition.designer.model.DesignerContext;
 
@@ -26,6 +27,7 @@ public class TagExportDialog extends JDialog {
     private final JCheckBox recursiveCheckBox;
     private final JCheckBox deleteExistingCheckBox;
     private final JCheckBox excludeUdtDefinitionsCheckBox;
+    private final JComboBox<String> udtInstanceModeComboBox;
 
     private boolean confirmed = false;
     private String provider;
@@ -35,6 +37,7 @@ public class TagExportDialog extends JDialog {
     private boolean recursive;
     private boolean deleteExisting;
     private boolean excludeUdtDefinitions;
+    private String udtInstanceMode;
 
     public TagExportDialog(DesignerContext context) {
         super(context.getFrame(), "Export Tags", true);
@@ -60,6 +63,19 @@ public class TagExportDialog extends JDialog {
         filePathField = new JTextField(20);
         JButton browseButton = new JButton("Browse...");
         browseButton.addActionListener(e -> browsePath());
+
+        JLabel udtInstanceModeLabel = new JLabel("UDT Instance Mode:");
+        String[] udtInstanceModes = Arrays.stream(UdtInstanceMode.values())
+                .map(mode -> mode.getDisplayName())
+                .toArray(String[]::new);
+        udtInstanceModeComboBox = new JComboBox<>(udtInstanceModes);
+        udtInstanceModeComboBox.setSelectedItem(UdtInstanceMode.ALL.getDisplayName());
+        udtInstanceModeComboBox.setToolTipText(
+                "<html>" +
+                        "<b>All Members:</b> Keep all UDT instance member tags (default)<br>" +
+                        "<b>Overrides Only:</b> Only keep member tags with overrides<br>" +
+                        "<b>No Members:</b> Strip all member tags from UDT instances" +
+                        "</html>");
 
         recursiveCheckBox = new JCheckBox("Recursive", true);
         deleteExistingCheckBox = new JCheckBox("Delete Existing Files", true);
@@ -126,9 +142,19 @@ public class TagExportDialog extends JDialog {
         gbc.weightx = 0.0;
         formPanel.add(browseButton, gbc);
 
-        // Checkbox row
+        // UDT Instance Mode row
         gbc.gridx = 0;
         gbc.gridy = 4;
+        gbc.gridwidth = 1;
+        gbc.weightx = 0.0;
+        formPanel.add(udtInstanceModeLabel, gbc);
+        gbc.gridx = 1;
+        gbc.gridwidth = 2;
+        formPanel.add(udtInstanceModeComboBox, gbc);
+
+        // Checkbox row
+        gbc.gridx = 0;
+        gbc.gridy = 5;
         gbc.gridwidth = 3;
         JPanel checkBoxPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
         checkBoxPanel.add(recursiveCheckBox);
@@ -182,6 +208,15 @@ public class TagExportDialog extends JDialog {
                 }
             }
 
+            // Get the UDT instance mode code
+            String udtModeName = (String) udtInstanceModeComboBox.getSelectedItem();
+            for (UdtInstanceMode mode : UdtInstanceMode.values()) {
+                if (mode.getDisplayName().equals(udtModeName)) {
+                    udtInstanceMode = mode.getCode();
+                    break;
+                }
+            }
+
             dispose();
         }
     }
@@ -214,7 +249,7 @@ public class TagExportDialog extends JDialog {
     private String[] getTagProviders() {
         try {
             // Get tag providers via RPC
-            TagCICDRPC rpc = ModuleRPCFactory.create(TagCICDConstants.MODULE_ID, TagCICDRPC.class);
+            TagCICDRPC rpc = new GatewayRpcClient().getRpc();
             String providersStr = rpc.getTagProviders();
             String[] providers = new Gson().fromJson(providersStr, String[].class);
             
@@ -254,5 +289,9 @@ public class TagExportDialog extends JDialog {
 
     public boolean isExcludeUdtDefinitions() {
         return excludeUdtDefinitions;
+    }
+
+    public String getUdtInstanceMode() {
+        return udtInstanceMode;
     }
 }

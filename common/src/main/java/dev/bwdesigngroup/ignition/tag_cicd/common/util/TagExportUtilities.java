@@ -1,6 +1,7 @@
 package dev.bwdesigngroup.ignition.tag_cicd.common.util;
 
 import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
+import dev.bwdesigngroup.ignition.tag_cicd.common.model.UdtInstanceMode;
 import dev.bwdesigngroup.ignition.tag_cicd.common.strategy.TagExportImportStrategy;
 import dev.bwdesigngroup.ignition.tag_cicd.common.strategy.TagExportImportStrategyFactory;
 import com.inductiveautomation.ignition.common.gson.JsonArray;
@@ -293,6 +294,168 @@ public class TagExportUtilities {
         return false;
     }
 
+    /**
+     * Filters UDT instance member tags based on the specified mode.
+     * Recursively walks the JSON tree and applies filtering to all UdtInstance nodes.
+     *
+     * @param json the root JSON object to filter
+     * @param mode the UDT instance mode controlling filtering behavior
+     * @return the filtered JSON object (modified in place)
+     */
+    public static JsonObject filterUdtInstanceMembers(JsonObject json, UdtInstanceMode mode) {
+        if (mode == UdtInstanceMode.ALL) {
+            return json;
+        }
+
+        if (json.has("tags") && json.get("tags").isJsonArray()) {
+            JsonArray tags = json.getAsJsonArray("tags");
+            for (JsonElement tagElement : tags) {
+                if (tagElement.isJsonObject()) {
+                    JsonObject tag = tagElement.getAsJsonObject();
+                    String tagType = tag.has("tagType") ? tag.get("tagType").getAsString() : "";
+
+                    if ("UdtInstance".equals(tagType)) {
+                        applyUdtInstanceFilter(tag, mode);
+                    } else if ("Folder".equals(tagType) || "Provider".equals(tagType) || "UdtType".equals(tagType)) {
+                        filterUdtInstanceMembers(tag, mode);
+                    }
+                }
+            }
+        }
+
+        return json;
+    }
+
+    private static void applyUdtInstanceFilter(JsonObject udtInstance, UdtInstanceMode mode) {
+        if (!udtInstance.has("tags") || !udtInstance.get("tags").isJsonArray()) {
+            return;
+        }
+
+        JsonArray tags = udtInstance.getAsJsonArray("tags");
+        JsonArray filteredTags = new JsonArray();
+
+        for (JsonElement tagElement : tags) {
+            if (tagElement.isJsonObject()) {
+                JsonObject tag = tagElement.getAsJsonObject();
+                String tagType = tag.has("tagType") ? tag.get("tagType").getAsString() : "";
+                boolean keep = false;
+
+                if (tag.has("parameters")) {
+                    // Tags with parameters are always kept
+                    keep = true;
+                } else if (mode == UdtInstanceMode.OVERRIDES_ONLY && hasOverrides(tag)) {
+                    keep = true;
+                }
+
+                if (keep) {
+                    // Recursively filter children of kept tags
+                    if ("UdtInstance".equals(tagType)) {
+                        applyUdtInstanceFilter(tag, mode);
+                    } else if (tag.has("tags") && tag.get("tags").isJsonArray()) {
+                        // For folders/containers inside a UDT instance, recurse into them
+                        filterChildTags(tag, mode);
+                    }
+                    filteredTags.add(tag);
+                }
+            }
+        }
+
+        if (filteredTags.size() > 0) {
+            udtInstance.add("tags", filteredTags);
+        } else {
+            udtInstance.remove("tags");
+        }
+    }
+
+    /**
+     * Recursively filters child tags within a folder or container that is inside a UDT instance.
+     */
+    private static void filterChildTags(JsonObject container, UdtInstanceMode mode) {
+        if (!container.has("tags") || !container.get("tags").isJsonArray()) {
+            return;
+        }
+
+        JsonArray tags = container.getAsJsonArray("tags");
+        JsonArray filteredTags = new JsonArray();
+
+        for (JsonElement tagElement : tags) {
+            if (tagElement.isJsonObject()) {
+                JsonObject tag = tagElement.getAsJsonObject();
+                String tagType = tag.has("tagType") ? tag.get("tagType").getAsString() : "";
+                boolean keep = false;
+
+                if (tag.has("parameters")) {
+                    keep = true;
+                } else if (mode == UdtInstanceMode.OVERRIDES_ONLY && hasOverrides(tag)) {
+                    keep = true;
+                }
+
+                if (keep) {
+                    if ("UdtInstance".equals(tagType)) {
+                        applyUdtInstanceFilter(tag, mode);
+                    } else if (tag.has("tags") && tag.get("tags").isJsonArray()) {
+                        filterChildTags(tag, mode);
+                    }
+                    filteredTags.add(tag);
+                }
+            }
+        }
+
+        if (filteredTags.size() > 0) {
+            container.add("tags", filteredTags);
+        } else {
+            container.remove("tags");
+        }
+    }
+
+    /**
+     * Checks whether a UDT instance member tag has any overrides.
+     * A tag is considered overridden if it has any property besides "name", "tagType", and "tags".
+     * The "parameters" key is always considered an override and must be preserved.
+     * If the tag has a "tags" array, it recursively checks children - the tag only counts as
+     * overridden via "tags" if at least one child has overrides.
+     */
+    private static boolean hasOverrides(JsonObject tag) {
+        for (String key : tag.keySet()) {
+            if (!"name".equals(key) && !"tagType".equals(key) && !"tags".equals(key)) {
+                return true;
+            }
+        }
+
+        // Check nested tags recursively
+        if (tag.has("tags") && tag.get("tags").isJsonArray()) {
+            JsonArray childTags = tag.getAsJsonArray("tags");
+            for (JsonElement child : childTags) {
+                if (child.isJsonObject() && hasOverrides(child.getAsJsonObject())) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Checks whether a UDT instance member tag has parameters at any depth.
+     * Parameters must always be preserved regardless of UDT instance mode.
+     */
+    private static boolean hasParametersAnywhere(JsonObject tag) {
+        if (tag.has("parameters")) {
+            return true;
+        }
+
+        if (tag.has("tags") && tag.get("tags").isJsonArray()) {
+            JsonArray childTags = tag.getAsJsonArray("tags");
+            for (JsonElement child : childTags) {
+                if (child.isJsonObject() && hasParametersAnywhere(child.getAsJsonObject())) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     public static JsonObject exportTagsToJson(GatewayTagManager tagManager, String provider, String baseTagPath,
             boolean recursive, boolean localPropsOnly) throws Exception {
         if (provider == null) {
@@ -324,6 +487,13 @@ public class TagExportUtilities {
     public static void exportTagsToDisk(GatewayTagManager tagManager, String provider, String baseTagPath,
             boolean recursive, boolean localPropsOnly, String filePath, String exportMode,
             boolean deleteExisting, boolean excludeUdtDefinitions) throws IOException {
+        exportTagsToDisk(tagManager, provider, baseTagPath, recursive, localPropsOnly, filePath, exportMode,
+                deleteExisting, excludeUdtDefinitions, UdtInstanceMode.ALL);
+    }
+
+    public static void exportTagsToDisk(GatewayTagManager tagManager, String provider, String baseTagPath,
+            boolean recursive, boolean localPropsOnly, String filePath, String exportMode,
+            boolean deleteExisting, boolean excludeUdtDefinitions, UdtInstanceMode udtInstanceMode) throws IOException {
 
         // Normalize the base tag path
         if (baseTagPath == null) {
@@ -344,7 +514,7 @@ public class TagExportUtilities {
 
         try {
             strategy.exportTagsToDisk(tagManager, provider, baseTagPath, recursive, localPropsOnly, filePath,
-                    deleteExisting, excludeUdtDefinitions);
+                    deleteExisting, excludeUdtDefinitions, udtInstanceMode);
         } catch (Exception e) {
             // If export fails, provide helpful error message
             if (e.getMessage().contains("Unknown")) {
