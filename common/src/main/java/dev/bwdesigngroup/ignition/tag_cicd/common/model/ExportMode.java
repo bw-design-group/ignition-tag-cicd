@@ -2,26 +2,28 @@ package dev.bwdesigngroup.ignition.tag_cicd.common.model;
 
 /**
  * Enumeration of supported export/import modes for tag configurations.
- * 
+ *
  * @author Keith Gamble
  */
 public enum ExportMode {
-    /**
-     * Export/import all tags as a single JSON file
-     */
+    /** Export/import all tags as a single JSON file */
     SINGLE_FILE("singleFile", "Single JSON File"),
 
     /**
-     * Export/import each tag, folder, and UDT as individual JSON files in a
-     * hierarchical folder structure
+     * Export/import each tag, folder, and UDT as individual JSON files in a hierarchical folder
+     * structure
      */
     INDIVIDUAL_FILES("individualFiles", "Individual Files"),
 
+    /** Export/import using a folder structure with tags.json and udts.json files in each folder */
+    STRUCTURED_FILES("structuredByType", "Structured Files"),
+
     /**
-     * Export/import using a folder structure with tags.json and udts.json files in
-     * each folder
+     * Export/import in Ignition 8.3's native file-watched resource layout: bare-array {@code
+     * tags.json} / {@code udts.json} plus a {@code unary-resource.json} sidecar per folder. Only
+     * available on 8.3 builds (registered by the gateway hook); the factory rejects it otherwise.
      */
-    STRUCTURED_FILES("structuredByType", "Structured Files");
+    NATIVE("native", "Native 8.3 Resource Layout");
 
     private final String code;
     private final String displayName;
@@ -41,7 +43,7 @@ public enum ExportMode {
 
     /**
      * Get the ExportMode from a string code.
-     * 
+     *
      * @param code the code to look up
      * @return the corresponding ExportMode, or INDIVIDUAL_FILES if not found
      */

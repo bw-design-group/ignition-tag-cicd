@@ -1,14 +1,8 @@
 package dev.bwdesigngroup.ignition.tag_cicd.common.strategy;
 
-import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
-import dev.bwdesigngroup.ignition.tag_cicd.common.model.UdtInstanceMode;
-import dev.bwdesigngroup.ignition.tag_cicd.common.util.FileUtilities;
-import dev.bwdesigngroup.ignition.tag_cicd.common.util.TagConfigUtilities;
-import dev.bwdesigngroup.ignition.tag_cicd.common.util.TagExportUtilities;
 import com.inductiveautomation.ignition.common.gson.JsonArray;
 import com.inductiveautomation.ignition.common.gson.JsonElement;
 import com.inductiveautomation.ignition.common.gson.JsonObject;
-import com.inductiveautomation.ignition.common.gson.JsonParser;
 import com.inductiveautomation.ignition.common.model.values.QualityCode;
 import com.inductiveautomation.ignition.common.tags.TagUtilities;
 import com.inductiveautomation.ignition.common.tags.config.CollisionPolicy;
@@ -16,9 +10,11 @@ import com.inductiveautomation.ignition.common.tags.config.TagConfigurationModel
 import com.inductiveautomation.ignition.common.tags.model.TagPath;
 import com.inductiveautomation.ignition.common.tags.paths.BasicTagPath;
 import com.inductiveautomation.ignition.gateway.tags.model.GatewayTagManager;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
+import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
+import dev.bwdesigngroup.ignition.tag_cicd.common.model.UdtInstanceMode;
+import dev.bwdesigngroup.ignition.tag_cicd.common.util.FileUtilities;
+import dev.bwdesigngroup.ignition.tag_cicd.common.util.TagConfigUtilities;
+import dev.bwdesigngroup.ignition.tag_cicd.common.util.TagExportUtilities;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -28,15 +24,18 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
- * Strategy for exporting/importing tags in a structured format with tags.json
- * and udts.json files in each folder.
- * 
+ * Strategy for exporting/importing tags in a structured format with tags.json and udts.json files
+ * in each folder.
+ *
  * @author Keith Gamble
  */
 public class StructuredFilesExportStrategy implements TagExportImportStrategy {
-    private static final Logger logger = LoggerFactory.getLogger(StructuredFilesExportStrategy.class.getName());
+    private static final Logger logger =
+            LoggerFactory.getLogger(StructuredFilesExportStrategy.class.getName());
     private static final String TAGS_FILE_NAME = "tags.json";
     private static final String UDTS_FILE_NAME = "udts.json";
 
@@ -50,15 +49,21 @@ public class StructuredFilesExportStrategy implements TagExportImportStrategy {
             String filePath,
             boolean deleteExisting,
             boolean excludeUdtDefinitions,
-            UdtInstanceMode udtInstanceMode) throws IOException {
+            UdtInstanceMode udtInstanceMode)
+            throws IOException {
         try {
             logger.info(
                     "Exporting tags in structured format: provider={}, baseTagPath={}, filePath={}, recursive={}, deleteExisting={}",
-                    provider, baseTagPath, filePath, recursive, deleteExisting);
+                    provider,
+                    baseTagPath,
+                    filePath,
+                    recursive,
+                    deleteExisting);
 
             // Get tag configuration model
-            TagConfigurationModel tagConfigurationModel = TagConfigUtilities.getTagConfigurationModel(
-                    tagManager, provider, baseTagPath, recursive, localPropsOnly);
+            TagConfigurationModel tagConfigurationModel =
+                    TagConfigUtilities.getTagConfigurationModel(
+                            tagManager, provider, baseTagPath, recursive, localPropsOnly);
 
             // Convert to JSON
             JsonObject tagsJson = TagExportUtilities.convertToJsonObject(tagConfigurationModel);
@@ -70,7 +75,8 @@ public class StructuredFilesExportStrategy implements TagExportImportStrategy {
             File directory = new File(directoryPath);
             if (!directory.exists()) {
                 if (!directory.mkdirs()) {
-                    throw new IOException("Failed to create directory: " + directory.getAbsolutePath());
+                    throw new IOException(
+                            "Failed to create directory: " + directory.getAbsolutePath());
                 }
             }
 
@@ -85,7 +91,8 @@ public class StructuredFilesExportStrategy implements TagExportImportStrategy {
             logger.info("Successfully exported tags in structured format to: {}", directoryPath);
         } catch (Exception e) {
             logger.error("Error exporting tags in structured format: {}", e.getMessage(), e);
-            throw new IOException("Failed to export tags in structured format: " + e.getMessage(), e);
+            throw new IOException(
+                    "Failed to export tags in structured format: " + e.getMessage(), e);
         }
     }
 
@@ -95,14 +102,18 @@ public class StructuredFilesExportStrategy implements TagExportImportStrategy {
             String provider,
             String baseTagPath,
             String sourcePath,
-            String collisionPolicy) throws IOException {
+            String collisionPolicy)
+            throws IOException {
         JsonObject responseObject = new JsonObject();
         JsonObject createdTags = new JsonObject();
         JsonObject deletedTags = new JsonObject();
 
         logger.info(
                 "Importing tags from structured format: provider={}, baseTagPath={}, sourcePath={}, collisionPolicy={}",
-                provider, baseTagPath, sourcePath, collisionPolicy);
+                provider,
+                baseTagPath,
+                sourcePath,
+                collisionPolicy);
 
         File directory = new File(sourcePath);
         if (!directory.exists() || !directory.isDirectory()) {
@@ -111,19 +122,28 @@ public class StructuredFilesExportStrategy implements TagExportImportStrategy {
 
         // Handle delete-and-replace policy
         boolean deleteTags = "d".equalsIgnoreCase(collisionPolicy);
-        CollisionPolicy policy = CollisionPolicy.fromString(
-                deleteTags ? "o" : (collisionPolicy.isEmpty() ? "a" : collisionPolicy));
+        CollisionPolicy policy =
+                CollisionPolicy.fromString(
+                        deleteTags ? "o" : (collisionPolicy.isEmpty() ? "a" : collisionPolicy));
 
         if (deleteTags) {
             logger.info("Deleting existing tags at {}/{}", provider, baseTagPath);
             try {
-                TagPath tagPath = new BasicTagPath(provider,
-                        baseTagPath.isEmpty() ? List.of() : List.of(baseTagPath.split("/")));
-                TagConfigurationModel baseTagsConfig = TagConfigUtilities.getTagConfigurationModel(
-                        tagManager, provider, baseTagPath, true, false);
-                List<QualityCode> deletedQualityCodes = TagConfigUtilities.deleteTagsInConfigurationModel(
-                        tagManager, provider, tagPath, baseTagsConfig);
-                deletedTags.add(baseTagPath, TagConfigUtilities.convertQualityCodesToArray(deletedQualityCodes));
+                TagPath tagPath =
+                        new BasicTagPath(
+                                provider,
+                                baseTagPath.isEmpty()
+                                        ? List.of()
+                                        : List.of(baseTagPath.split("/")));
+                TagConfigurationModel baseTagsConfig =
+                        TagConfigUtilities.getTagConfigurationModel(
+                                tagManager, provider, baseTagPath, true, false);
+                List<QualityCode> deletedQualityCodes =
+                        TagConfigUtilities.deleteTagsInConfigurationModel(
+                                tagManager, provider, tagPath, baseTagsConfig);
+                deletedTags.add(
+                        baseTagPath,
+                        TagConfigUtilities.convertQualityCodesToArray(deletedQualityCodes));
             } catch (Exception e) {
                 logger.error("Failed to delete existing tags: {}", e.getMessage(), e);
                 throw new IOException("Failed to delete existing tags: " + e.getMessage(), e);
@@ -140,22 +160,26 @@ public class StructuredFilesExportStrategy implements TagExportImportStrategy {
                 // Import UDT types if they exist
                 File udtTypesFile = new File(typesFolder, UDTS_FILE_NAME);
                 if (udtTypesFile.exists() && udtTypesFile.isFile()) {
-                    String fileContent = new String(Files.readAllBytes(udtTypesFile.toPath()));
-                    JsonObject udtTypesJson = TagUtilities.stringToJson(fileContent).getAsJsonObject();
+                    String fileContent =
+                            toWrappedContent(new String(Files.readAllBytes(udtTypesFile.toPath())));
 
-                    List<QualityCode> qualityCodes = tagManager
-                            .importTagsAsync(typesPath, fileContent, "json", policy)
-                            .join();
-                    createdTags.add(typesPath.toString(),
+                    List<QualityCode> qualityCodes =
+                            tagManager
+                                    .importTagsAsync(typesPath, fileContent, "json", policy)
+                                    .join();
+                    createdTags.add(
+                            typesPath.toString(),
                             TagConfigUtilities.convertQualityCodesToArray(qualityCodes));
                 }
             }
 
             // Then import all tags recursively
-            importStructuredFiles(tagManager, provider, baseTagPath, sourcePath, policy, createdTags);
+            importStructuredFiles(
+                    tagManager, provider, baseTagPath, sourcePath, policy, createdTags);
         } catch (Exception e) {
             logger.error("Failed to import tags from structured format: {}", e.getMessage(), e);
-            throw new IOException("Failed to import tags from structured format: " + e.getMessage(), e);
+            throw new IOException(
+                    "Failed to import tags from structured format: " + e.getMessage(), e);
         }
 
         // Add results to response
@@ -169,6 +193,22 @@ public class StructuredFilesExportStrategy implements TagExportImportStrategy {
         return ExportMode.STRUCTURED_FILES;
     }
 
+    /**
+     * Returns the {@code {"tags": [...]}} form expected by {@code importTagsAsync}. Accepts either
+     * the legacy wrapped object (returned unchanged) or a bare top-level array as written by the
+     * native 8.3 layout (wrapped on the way in), so a single-tree slice of a native export can be
+     * re-imported with this mode.
+     */
+    private static String toWrappedContent(String fileContent) {
+        JsonElement parsed = TagUtilities.stringToJson(fileContent);
+        if (parsed.isJsonArray()) {
+            JsonObject wrapper = new JsonObject();
+            wrapper.add("tags", parsed.getAsJsonArray());
+            return wrapper.toString();
+        }
+        return fileContent;
+    }
+
     // Helper methods
     private String ensureDirectoryPath(String filePath) {
         if (filePath.contains(".") && !filePath.endsWith("/")) {
@@ -177,8 +217,8 @@ public class StructuredFilesExportStrategy implements TagExportImportStrategy {
         return filePath.endsWith("/") ? filePath : filePath + "/";
     }
 
-    private void exportTagsInStructuredFormat(JsonObject json, String basePath, boolean excludeUdtDefinitions)
-            throws IOException {
+    private void exportTagsInStructuredFormat(
+            JsonObject json, String basePath, boolean excludeUdtDefinitions) throws IOException {
         if (!json.has("tags")) {
             return;
         }
@@ -213,8 +253,12 @@ public class StructuredFilesExportStrategy implements TagExportImportStrategy {
                     if (udtDefinitions.size() > 0) {
                         JsonObject udtDefinitionsJson = new JsonObject();
                         udtDefinitionsJson.add("tags", udtDefinitions);
-                        udtDefinitionsJson = (JsonObject) FileUtilities.sortJsonElementRecursively(udtDefinitionsJson);
-                        FileUtilities.saveJsonToFile(udtDefinitionsJson, typesPath + "/" + UDTS_FILE_NAME);
+                        udtDefinitionsJson =
+                                (JsonObject)
+                                        FileUtilities.sortJsonElementRecursively(
+                                                udtDefinitionsJson);
+                        FileUtilities.saveJsonToFile(
+                                udtDefinitionsJson, typesPath + "/" + UDTS_FILE_NAME);
                     }
                 }
                 continue;
@@ -261,7 +305,8 @@ public class StructuredFilesExportStrategy implements TagExportImportStrategy {
             String baseTagPath,
             String sourcePath,
             CollisionPolicy policy,
-            JsonObject createdTags) throws IOException {
+            JsonObject createdTags)
+            throws IOException {
         // Create tag path
         List<String> pathComponents = new ArrayList<>();
         if (!baseTagPath.isEmpty()) {
@@ -272,34 +317,33 @@ public class StructuredFilesExportStrategy implements TagExportImportStrategy {
         // Import tags.json if it exists
         File tagsFile = new File(sourcePath, TAGS_FILE_NAME);
         if (tagsFile.exists() && tagsFile.isFile()) {
-            String fileContent = new String(Files.readAllBytes(tagsFile.toPath()));
-            JsonObject tagsJson = TagUtilities.stringToJson(fileContent).getAsJsonObject();
+            String fileContent =
+                    toWrappedContent(new String(Files.readAllBytes(tagsFile.toPath())));
 
-            List<QualityCode> qualityCodes = tagManager
-                    .importTagsAsync(basePath, fileContent, "json", policy)
-                    .join();
-            createdTags.add(basePath.toString() + "/tags",
+            List<QualityCode> qualityCodes =
+                    tagManager.importTagsAsync(basePath, fileContent, "json", policy).join();
+            createdTags.add(
+                    basePath.toString() + "/tags",
                     TagConfigUtilities.convertQualityCodesToArray(qualityCodes));
         }
 
         // Import udts.json if it exists
         File udtsFile = new File(sourcePath, UDTS_FILE_NAME);
         if (udtsFile.exists() && udtsFile.isFile()) {
-            String fileContent = new String(Files.readAllBytes(udtsFile.toPath()));
-            JsonObject udtsJson = TagUtilities.stringToJson(fileContent).getAsJsonObject();
+            String fileContent =
+                    toWrappedContent(new String(Files.readAllBytes(udtsFile.toPath())));
 
-            List<QualityCode> qualityCodes = tagManager
-                    .importTagsAsync(basePath, fileContent, "json", policy)
-                    .join();
-            createdTags.add(basePath.toString() + "/udts",
+            List<QualityCode> qualityCodes =
+                    tagManager.importTagsAsync(basePath, fileContent, "json", policy).join();
+            createdTags.add(
+                    basePath.toString() + "/udts",
                     TagConfigUtilities.convertQualityCodesToArray(qualityCodes));
         }
 
         // Recursively process subdirectories
         try (Stream<Path> paths = Files.list(Paths.get(sourcePath))) {
-            List<Path> subdirectories = paths
-                    .filter(Files::isDirectory)
-                    .collect(Collectors.toList());
+            List<Path> subdirectories =
+                    paths.filter(Files::isDirectory).collect(Collectors.toList());
 
             for (Path subdirectory : subdirectories) {
                 String folderName = subdirectory.getFileName().toString();
@@ -308,8 +352,15 @@ public class StructuredFilesExportStrategy implements TagExportImportStrategy {
                     continue;
                 }
 
-                String childPath = baseTagPath.isEmpty() ? folderName : baseTagPath + "/" + folderName;
-                importStructuredFiles(tagManager, provider, childPath, subdirectory.toString(), policy, createdTags);
+                String childPath =
+                        baseTagPath.isEmpty() ? folderName : baseTagPath + "/" + folderName;
+                importStructuredFiles(
+                        tagManager,
+                        provider,
+                        childPath,
+                        subdirectory.toString(),
+                        policy,
+                        createdTags);
             }
         }
     }

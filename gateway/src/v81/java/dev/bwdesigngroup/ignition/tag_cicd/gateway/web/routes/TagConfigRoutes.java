@@ -3,21 +3,18 @@ package dev.bwdesigngroup.ignition.tag_cicd.gateway.web.routes;
 import static com.inductiveautomation.ignition.gateway.dataroutes.HttpMethod.GET;
 import static com.inductiveautomation.ignition.gateway.dataroutes.RouteGroup.TYPE_JSON;
 
-import javax.servlet.http.HttpServletResponse;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import dev.bwdesigngroup.ignition.tag_cicd.common.constants.TagCICDConstants;
 import com.inductiveautomation.ignition.common.gson.JsonArray;
 import com.inductiveautomation.ignition.common.gson.JsonParser;
 import com.inductiveautomation.ignition.gateway.dataroutes.RequestContext;
 import com.inductiveautomation.ignition.gateway.dataroutes.RouteGroup;
 import com.inductiveautomation.ignition.gateway.model.GatewayContext;
-
+import dev.bwdesigngroup.ignition.tag_cicd.common.constants.TagCICDConstants;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import javax.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class TagConfigRoutes {
     private static final Logger logger = LoggerFactory.getLogger(TagConfigRoutes.class.getName());
@@ -28,14 +25,16 @@ public class TagConfigRoutes {
     }
 
     public void mountRoutes() {
-        this.routes.newRoute("/tags/config")
+        this.routes
+                .newRoute("/tags/config")
                 .handler(this::getTagConfig)
                 .type(TYPE_JSON)
                 .method(GET)
                 .mount();
     }
 
-    public JsonArray getTagConfig(RequestContext requestContext, HttpServletResponse httpServletResponse) {
+    public JsonArray getTagConfig(
+            RequestContext requestContext, HttpServletResponse httpServletResponse) {
         try {
             Path configPath = Paths.get(TagCICDConstants.CONFIG_FILE_PATH);
             if (!Files.exists(configPath)) {

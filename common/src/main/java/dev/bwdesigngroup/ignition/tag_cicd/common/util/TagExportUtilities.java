@@ -1,24 +1,24 @@
 package dev.bwdesigngroup.ignition.tag_cicd.common.util;
 
-import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
-import dev.bwdesigngroup.ignition.tag_cicd.common.model.UdtInstanceMode;
-import dev.bwdesigngroup.ignition.tag_cicd.common.strategy.TagExportImportStrategy;
-import dev.bwdesigngroup.ignition.tag_cicd.common.strategy.TagExportImportStrategyFactory;
 import com.inductiveautomation.ignition.common.gson.JsonArray;
 import com.inductiveautomation.ignition.common.gson.JsonElement;
 import com.inductiveautomation.ignition.common.gson.JsonObject;
 import com.inductiveautomation.ignition.common.tags.TagUtilities;
 import com.inductiveautomation.ignition.common.tags.config.TagConfigurationModel;
 import com.inductiveautomation.ignition.gateway.tags.model.GatewayTagManager;
+import dev.bwdesigngroup.ignition.tag_cicd.common.model.UdtInstanceMode;
+import dev.bwdesigngroup.ignition.tag_cicd.common.strategy.TagExportImportStrategy;
+import dev.bwdesigngroup.ignition.tag_cicd.common.strategy.TagExportImportStrategyFactory;
+import java.io.IOException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.IOException;
-
 public class TagExportUtilities {
-    private static final Logger logger = LoggerFactory.getLogger(TagExportUtilities.class.getName());
+    private static final Logger logger =
+            LoggerFactory.getLogger(TagExportUtilities.class.getName());
 
-    public static JsonObject convertToJsonObject(TagConfigurationModel tagConfigurationModel) throws Exception {
+    public static JsonObject convertToJsonObject(TagConfigurationModel tagConfigurationModel)
+            throws Exception {
         return TagUtilities.toJsonObject(tagConfigurationModel);
     }
 
@@ -51,17 +51,22 @@ public class TagExportUtilities {
 
     /**
      * Validates the tag path and export configuration before attempting export.
-     * 
-     * @param tagManager     the tag manager
-     * @param provider       the provider name
-     * @param baseTagPath    the base tag path to validate
-     * @param recursive      whether the export is recursive
+     *
+     * @param tagManager the tag manager
+     * @param provider the provider name
+     * @param baseTagPath the base tag path to validate
+     * @param recursive whether the export is recursive
      * @param localPropsOnly whether to export only local properties
      * @throws IllegalArgumentException if the configuration is invalid
-     * @throws IOException              if there's an error accessing the tags
+     * @throws IOException if there's an error accessing the tags
      */
-    public static void validateExportConfiguration(GatewayTagManager tagManager, String provider,
-            String baseTagPath, boolean recursive, boolean localPropsOnly) throws IOException {
+    public static void validateExportConfiguration(
+            GatewayTagManager tagManager,
+            String provider,
+            String baseTagPath,
+            boolean recursive,
+            boolean localPropsOnly)
+            throws IOException {
 
         // Check if provider exists
         if (tagManager.getTagProvider(provider) == null) {
@@ -77,12 +82,17 @@ public class TagExportUtilities {
             logger.info("Skipping strict validation for UDT path: {}", baseTagPath);
             try {
                 // Just do a basic check that we can access the path
-                TagConfigurationModel testModel = TagConfigUtilities.getTagConfigurationModel(
-                        tagManager, provider, baseTagPath, false, localPropsOnly);
+                TagConfigurationModel testModel =
+                        TagConfigUtilities.getTagConfigurationModel(
+                                tagManager, provider, baseTagPath, false, localPropsOnly);
 
                 if (testModel == null) {
                     throw new IllegalArgumentException(
-                            "Tag path '" + baseTagPath + "' does not exist in provider '" + provider + "'");
+                            "Tag path '"
+                                    + baseTagPath
+                                    + "' does not exist in provider '"
+                                    + provider
+                                    + "'");
                 }
 
                 // Skip the Unknown tag type validation for _types_ paths
@@ -94,20 +104,31 @@ public class TagExportUtilities {
                 if (e instanceof IllegalArgumentException) {
                     throw e;
                 }
-                throw new IOException("Failed to access UDT path '" + baseTagPath + "' in provider '" + provider + "': "
-                        + e.getMessage(), e);
+                throw new IOException(
+                        "Failed to access UDT path '"
+                                + baseTagPath
+                                + "' in provider '"
+                                + provider
+                                + "': "
+                                + e.getMessage(),
+                        e);
             }
         }
 
         // Standard validation for non-_types_ paths
         try {
-            TagConfigurationModel testModel = TagConfigUtilities.getTagConfigurationModel(
-                    tagManager, provider, baseTagPath, false, localPropsOnly);
+            TagConfigurationModel testModel =
+                    TagConfigUtilities.getTagConfigurationModel(
+                            tagManager, provider, baseTagPath, false, localPropsOnly);
 
             // Check if we got a valid result
             if (testModel == null) {
                 throw new IllegalArgumentException(
-                        "Tag path '" + baseTagPath + "' does not exist in provider '" + provider + "'");
+                        "Tag path '"
+                                + baseTagPath
+                                + "' does not exist in provider '"
+                                + provider
+                                + "'");
             }
 
             // Convert to JSON to check for Unknown tag types or empty results
@@ -117,15 +138,20 @@ public class TagExportUtilities {
         } catch (IllegalArgumentException e) {
             throw e; // Re-throw validation errors as-is
         } catch (Exception e) {
-            throw new IOException("Failed to validate tag path '" + baseTagPath + "' in provider '" + provider + "': "
-                    + e.getMessage(), e);
+            throw new IOException(
+                    "Failed to validate tag path '"
+                            + baseTagPath
+                            + "' in provider '"
+                            + provider
+                            + "': "
+                            + e.getMessage(),
+                    e);
         }
     }
 
     /**
-     * Normalizes a tag path by removing duplicate slashes and ensuring proper
-     * format.
-     * 
+     * Normalizes a tag path by removing duplicate slashes and ensuring proper format.
+     *
      * @param tagPath the tag path to normalize
      * @return the normalized tag path
      */
@@ -151,17 +177,20 @@ public class TagExportUtilities {
     }
 
     /**
-     * Validates the JSON structure for any Unknown tag types or invalid
-     * configurations.
-     * Special handling for _types_ folder exports.
-     * 
-     * @param json        the JSON to validate
+     * Validates the JSON structure for any Unknown tag types or invalid configurations. Special
+     * handling for _types_ folder exports.
+     *
+     * @param json the JSON to validate
      * @param baseTagPath the base tag path for context in error messages
-     * @param provider    the provider name for better error messages
+     * @param provider the provider name for better error messages
      * @throws IllegalArgumentException if invalid structure is found
      */
-    private static void validateJsonStructure(JsonObject json, String baseTagPath, String provider) {
-        logger.debug("Validating JSON structure for path: '{}' in provider: '{}'", baseTagPath, provider);
+    private static void validateJsonStructure(
+            JsonObject json, String baseTagPath, String provider) {
+        logger.debug(
+                "Validating JSON structure for path: '{}' in provider: '{}'",
+                baseTagPath,
+                provider);
         logger.debug("JSON structure: {}", json.toString());
 
         // Special handling for _types_ folder exports
@@ -169,25 +198,36 @@ public class TagExportUtilities {
             // For _types_ exports, we need to check if we got valid UDT definitions
             if (json.has("tagType") && "Unknown".equals(json.get("tagType").getAsString())) {
                 throw new IllegalArgumentException(
-                        "The path '" + baseTagPath +
-                                "' does not exist or contains no UDT definitions in provider '" + provider + "'. " +
-                                "Please verify the UDT folder path exists and contains UDT definitions.");
+                        "The path '"
+                                + baseTagPath
+                                + "' does not exist or contains no UDT definitions in provider '"
+                                + provider
+                                + "'. "
+                                + "Please verify the UDT folder path exists and contains UDT definitions.");
             }
 
             // Check if the _types_ export resulted in empty or invalid structure
             if (!json.has("tags")) {
                 logger.debug("No 'tags' property found in JSON for _types_ export");
                 throw new IllegalArgumentException(
-                        "No tags found at path '" + baseTagPath + "' in provider '" + provider + "'. " +
-                                "The export returned no tag structure.");
+                        "No tags found at path '"
+                                + baseTagPath
+                                + "' in provider '"
+                                + provider
+                                + "'. "
+                                + "The export returned no tag structure.");
             }
 
             JsonArray tags = json.getAsJsonArray("tags");
             if (tags.size() == 0) {
                 logger.debug("Empty tags array found for _types_ export");
                 throw new IllegalArgumentException(
-                        "No UDT definitions found at path '" + baseTagPath + "' in provider '" + provider + "'. " +
-                                "Verify that UDT definitions exist in this location.");
+                        "No UDT definitions found at path '"
+                                + baseTagPath
+                                + "' in provider '"
+                                + provider
+                                + "'. "
+                                + "Verify that UDT definitions exist in this location.");
             }
 
             // For _types_ exports, we should be more lenient about what constitutes valid
@@ -199,8 +239,12 @@ public class TagExportUtilities {
             for (JsonElement tagElement : tags) {
                 if (tagElement.isJsonObject()) {
                     JsonObject tagObject = tagElement.getAsJsonObject();
-                    String tagType = tagObject.has("tagType") ? tagObject.get("tagType").getAsString() : "unknown";
-                    String tagName = tagObject.has("name") ? tagObject.get("name").getAsString() : "unnamed";
+                    String tagType =
+                            tagObject.has("tagType")
+                                    ? tagObject.get("tagType").getAsString()
+                                    : "unknown";
+                    String tagName =
+                            tagObject.has("name") ? tagObject.get("name").getAsString() : "unnamed";
                     logger.debug("Found tag: name='{}', type='{}'", tagName, tagType);
                 }
             }
@@ -229,10 +273,13 @@ public class TagExportUtilities {
             if (!hasValidContent) {
                 logger.debug("No valid UDT content found in _types_ export");
                 throw new IllegalArgumentException(
-                        "No UDT definitions or folders found at path '" + baseTagPath + "' in provider '" + provider
-                                + "'. " +
-                                "The path exists but contains no UDT type definitions or folders. " +
-                                "Make sure you're pointing to a folder that contains UDT definitions.");
+                        "No UDT definitions or folders found at path '"
+                                + baseTagPath
+                                + "' in provider '"
+                                + provider
+                                + "'. "
+                                + "The path exists but contains no UDT type definitions or folders. "
+                                + "Make sure you're pointing to a folder that contains UDT definitions.");
             }
 
             logger.info("Successfully validated UDT definitions export from path: {}", baseTagPath);
@@ -243,9 +290,13 @@ public class TagExportUtilities {
         if (json.has("tagType") && "Unknown".equals(json.get("tagType").getAsString())) {
             String tagName = json.has("name") ? json.get("name").getAsString() : "unnamed";
             throw new IllegalArgumentException(
-                    "Export resulted in Unknown tag type for '" + tagName + "'. " +
-                            "This usually indicates an invalid tag path. " +
-                            "Base tag path: '" + baseTagPath + "'");
+                    "Export resulted in Unknown tag type for '"
+                            + tagName
+                            + "'. "
+                            + "This usually indicates an invalid tag path. "
+                            + "Base tag path: '"
+                            + baseTagPath
+                            + "'");
         }
 
         // Check for tags array and validate recursively
@@ -254,12 +305,20 @@ public class TagExportUtilities {
             for (JsonElement tagElement : tags) {
                 if (tagElement.isJsonObject()) {
                     JsonObject tagObject = tagElement.getAsJsonObject();
-                    if (tagObject.has("tagType") && "Unknown".equals(tagObject.get("tagType").getAsString())) {
-                        String tagName = tagObject.has("name") ? tagObject.get("name").getAsString() : "unnamed";
+                    if (tagObject.has("tagType")
+                            && "Unknown".equals(tagObject.get("tagType").getAsString())) {
+                        String tagName =
+                                tagObject.has("name")
+                                        ? tagObject.get("name").getAsString()
+                                        : "unnamed";
                         throw new IllegalArgumentException(
-                                "Export contains Unknown tag type for '" + tagName + "'. " +
-                                        "This indicates an invalid tag configuration. " +
-                                        "Base tag path: '" + baseTagPath + "'");
+                                "Export contains Unknown tag type for '"
+                                        + tagName
+                                        + "'. "
+                                        + "This indicates an invalid tag configuration. "
+                                        + "Base tag path: '"
+                                        + baseTagPath
+                                        + "'");
                     }
                     // Recursively validate nested structures (but not for _types_ as we handle that
                     // above)
@@ -273,7 +332,7 @@ public class TagExportUtilities {
 
     /**
      * Recursively checks if a JSON object contains UDT definitions.
-     * 
+     *
      * @param json the JSON object to check
      * @return true if UDT definitions are found
      */
@@ -285,7 +344,8 @@ public class TagExportUtilities {
         if (json.has("tags") && json.get("tags").isJsonArray()) {
             JsonArray tags = json.getAsJsonArray("tags");
             for (JsonElement tagElement : tags) {
-                if (tagElement.isJsonObject() && containsUdtDefinitions(tagElement.getAsJsonObject())) {
+                if (tagElement.isJsonObject()
+                        && containsUdtDefinitions(tagElement.getAsJsonObject())) {
                     return true;
                 }
             }
@@ -295,8 +355,8 @@ public class TagExportUtilities {
     }
 
     /**
-     * Filters UDT instance member tags based on the specified mode.
-     * Recursively walks the JSON tree and applies filtering to all UdtInstance nodes.
+     * Filters UDT instance member tags based on the specified mode. Recursively walks the JSON tree
+     * and applies filtering to all UdtInstance nodes.
      *
      * @param json the root JSON object to filter
      * @param mode the UDT instance mode controlling filtering behavior
@@ -316,7 +376,9 @@ public class TagExportUtilities {
 
                     if ("UdtInstance".equals(tagType)) {
                         applyUdtInstanceFilter(tag, mode);
-                    } else if ("Folder".equals(tagType) || "Provider".equals(tagType) || "UdtType".equals(tagType)) {
+                    } else if ("Folder".equals(tagType)
+                            || "Provider".equals(tagType)
+                            || "UdtType".equals(tagType)) {
                         filterUdtInstanceMembers(tag, mode);
                     }
                 }
@@ -409,11 +471,11 @@ public class TagExportUtilities {
     }
 
     /**
-     * Checks whether a UDT instance member tag has any overrides.
-     * A tag is considered overridden if it has any property besides "name", "tagType", and "tags".
-     * The "parameters" key is always considered an override and must be preserved.
-     * If the tag has a "tags" array, it recursively checks children - the tag only counts as
-     * overridden via "tags" if at least one child has overrides.
+     * Checks whether a UDT instance member tag has any overrides. A tag is considered overridden if
+     * it has any property besides "name", "tagType", and "tags". The "parameters" key is always
+     * considered an override and must be preserved. If the tag has a "tags" array, it recursively
+     * checks children - the tag only counts as overridden via "tags" if at least one child has
+     * overrides.
      */
     private static boolean hasOverrides(JsonObject tag) {
         for (String key : tag.keySet()) {
@@ -436,8 +498,8 @@ public class TagExportUtilities {
     }
 
     /**
-     * Checks whether a UDT instance member tag has parameters at any depth.
-     * Parameters must always be preserved regardless of UDT instance mode.
+     * Checks whether a UDT instance member tag has parameters at any depth. Parameters must always
+     * be preserved regardless of UDT instance mode.
      */
     private static boolean hasParametersAnywhere(JsonObject tag) {
         if (tag.has("parameters")) {
@@ -456,8 +518,13 @@ public class TagExportUtilities {
         return false;
     }
 
-    public static JsonObject exportTagsToJson(GatewayTagManager tagManager, String provider, String baseTagPath,
-            boolean recursive, boolean localPropsOnly) throws Exception {
+    public static JsonObject exportTagsToJson(
+            GatewayTagManager tagManager,
+            String provider,
+            String baseTagPath,
+            boolean recursive,
+            boolean localPropsOnly)
+            throws Exception {
         if (provider == null) {
             provider = TagConfigUtilities.DEFAULT_PROVIDER;
         }
@@ -468,14 +535,23 @@ public class TagExportUtilities {
         // Normalize the base tag path
         baseTagPath = normalizeTagPath(baseTagPath);
 
-        logger.info("Exporting tags from provider " + provider + " at " + baseTagPath + " (recursive=" + recursive +
-                ", localPropsOnly=" + localPropsOnly + ")");
+        logger.info(
+                "Exporting tags from provider "
+                        + provider
+                        + " at "
+                        + baseTagPath
+                        + " (recursive="
+                        + recursive
+                        + ", localPropsOnly="
+                        + localPropsOnly
+                        + ")");
 
         // Validate configuration before proceeding
         validateExportConfiguration(tagManager, provider, baseTagPath, recursive, localPropsOnly);
 
-        TagConfigurationModel tagConfigurationModel = TagConfigUtilities.getTagConfigurationModel(tagManager, provider,
-                baseTagPath, recursive, localPropsOnly);
+        TagConfigurationModel tagConfigurationModel =
+                TagConfigUtilities.getTagConfigurationModel(
+                        tagManager, provider, baseTagPath, recursive, localPropsOnly);
         JsonObject tagsJson = convertToJsonObject(tagConfigurationModel);
 
         // Final validation of the export result
@@ -484,16 +560,42 @@ public class TagExportUtilities {
         return (JsonObject) FileUtilities.sortJsonElementRecursively(tagsJson);
     }
 
-    public static void exportTagsToDisk(GatewayTagManager tagManager, String provider, String baseTagPath,
-            boolean recursive, boolean localPropsOnly, String filePath, String exportMode,
-            boolean deleteExisting, boolean excludeUdtDefinitions) throws IOException {
-        exportTagsToDisk(tagManager, provider, baseTagPath, recursive, localPropsOnly, filePath, exportMode,
-                deleteExisting, excludeUdtDefinitions, UdtInstanceMode.ALL);
+    public static void exportTagsToDisk(
+            GatewayTagManager tagManager,
+            String provider,
+            String baseTagPath,
+            boolean recursive,
+            boolean localPropsOnly,
+            String filePath,
+            String exportMode,
+            boolean deleteExisting,
+            boolean excludeUdtDefinitions)
+            throws IOException {
+        exportTagsToDisk(
+                tagManager,
+                provider,
+                baseTagPath,
+                recursive,
+                localPropsOnly,
+                filePath,
+                exportMode,
+                deleteExisting,
+                excludeUdtDefinitions,
+                UdtInstanceMode.ALL);
     }
 
-    public static void exportTagsToDisk(GatewayTagManager tagManager, String provider, String baseTagPath,
-            boolean recursive, boolean localPropsOnly, String filePath, String exportMode,
-            boolean deleteExisting, boolean excludeUdtDefinitions, UdtInstanceMode udtInstanceMode) throws IOException {
+    public static void exportTagsToDisk(
+            GatewayTagManager tagManager,
+            String provider,
+            String baseTagPath,
+            boolean recursive,
+            boolean localPropsOnly,
+            String filePath,
+            String exportMode,
+            boolean deleteExisting,
+            boolean excludeUdtDefinitions,
+            UdtInstanceMode udtInstanceMode)
+            throws IOException {
 
         // Normalize the base tag path
         if (baseTagPath == null) {
@@ -505,24 +607,40 @@ public class TagExportUtilities {
         logger.info("Validating export configuration before proceeding...");
         validateExportConfiguration(tagManager, provider, baseTagPath, recursive, localPropsOnly);
 
-        TagExportImportStrategy strategy = TagExportImportStrategyFactory.getInstance().getStrategy(exportMode);
+        TagExportImportStrategy strategy =
+                TagExportImportStrategyFactory.getInstance().getStrategy(exportMode);
 
         logger.info(
                 "Starting tag export to disk using {} mode: provider={}, baseTagPath={}, filePath={}, recursive={}, localPropsOnly={}, deleteExisting={}, excludeUdtDefinitions={}",
-                strategy.getExportMode().getDisplayName(), provider, baseTagPath, filePath, recursive, localPropsOnly,
-                deleteExisting, excludeUdtDefinitions);
+                strategy.getExportMode().getDisplayName(),
+                provider,
+                baseTagPath,
+                filePath,
+                recursive,
+                localPropsOnly,
+                deleteExisting,
+                excludeUdtDefinitions);
 
         try {
-            strategy.exportTagsToDisk(tagManager, provider, baseTagPath, recursive, localPropsOnly, filePath,
-                    deleteExisting, excludeUdtDefinitions, udtInstanceMode);
+            strategy.exportTagsToDisk(
+                    tagManager,
+                    provider,
+                    baseTagPath,
+                    recursive,
+                    localPropsOnly,
+                    filePath,
+                    deleteExisting,
+                    excludeUdtDefinitions,
+                    udtInstanceMode);
         } catch (Exception e) {
             // If export fails, provide helpful error message
             if (e.getMessage().contains("Unknown")) {
                 throw new IOException(
-                        "Export failed due to Unknown tag type. This often occurs when trying to export " +
-                                "from a non-existent path or when the path contains no valid tags. " +
-                                "Please verify the tag path exists and contains the expected tags. " +
-                                "Original error: " + e.getMessage(),
+                        "Export failed due to Unknown tag type. This often occurs when trying to export "
+                                + "from a non-existent path or when the path contains no valid tags. "
+                                + "Please verify the tag path exists and contains the expected tags. "
+                                + "Original error: "
+                                + e.getMessage(),
                         e);
             }
             throw e;
@@ -531,19 +649,19 @@ public class TagExportUtilities {
 
     /**
      * Provides suggestions for fixing common export path issues.
-     * 
+     *
      * @param baseTagPath the problematic base tag path
      * @return a helpful suggestion message
      */
     public static String getExportPathSuggestion(String baseTagPath) {
         if (baseTagPath != null && baseTagPath.startsWith("_types_/")) {
-            return "For UDT definition exports from _types_ subfolders:\n" +
-                    "1. Verify the UDT folder exists and contains UDT definitions\n" +
-                    "2. Use the exact folder path as shown in the tag browser\n" +
-                    "3. Ensure UDT definitions exist in the specified location\n\n" +
-                    "Alternative approaches:\n" +
-                    "• Export entire provider (empty base path) with 'Include UDT Definitions'\n" +
-                    "• Export from parent folders that contain the UDTs you need";
+            return "For UDT definition exports from _types_ subfolders:\n"
+                    + "1. Verify the UDT folder exists and contains UDT definitions\n"
+                    + "2. Use the exact folder path as shown in the tag browser\n"
+                    + "3. Ensure UDT definitions exist in the specified location\n\n"
+                    + "Alternative approaches:\n"
+                    + "• Export entire provider (empty base path) with 'Include UDT Definitions'\n"
+                    + "• Export from parent folders that contain the UDTs you need";
         }
 
         return "Ensure the base tag path points to a valid folder or tag within your provider.";

@@ -1,22 +1,16 @@
 package dev.bwdesigngroup.ignition.tag_cicd.designer.dialog;
 
-import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
-import dev.bwdesigngroup.ignition.tag_cicd.common.model.UdtInstanceMode;
-import dev.bwdesigngroup.ignition.tag_cicd.designer.model.TagConfigManager;
-import dev.bwdesigngroup.ignition.tag_cicd.designer.util.DialogUtilities;
 import com.inductiveautomation.ignition.client.icons.VectorIcons;
 import com.inductiveautomation.ignition.common.BundleUtil;
+import com.inductiveautomation.ignition.common.gson.Gson;
+import com.inductiveautomation.ignition.common.gson.GsonBuilder;
 import com.inductiveautomation.ignition.common.gson.JsonArray;
 import com.inductiveautomation.ignition.common.gson.JsonElement;
 import com.inductiveautomation.ignition.common.gson.JsonObject;
-import com.inductiveautomation.ignition.common.gson.Gson;
-import com.inductiveautomation.ignition.common.gson.GsonBuilder;
 import com.inductiveautomation.ignition.designer.model.DesignerContext;
-
-import javax.swing.*;
-import javax.swing.border.EmptyBorder;
-import javax.swing.table.DefaultTableCellRenderer;
-import javax.swing.table.DefaultTableModel;
+import dev.bwdesigngroup.ignition.tag_cicd.common.model.UdtInstanceMode;
+import dev.bwdesigngroup.ignition.tag_cicd.designer.model.TagConfigManager;
+import dev.bwdesigngroup.ignition.tag_cicd.designer.util.DialogUtilities;
 import java.awt.*;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.Transferable;
@@ -29,20 +23,28 @@ import java.net.URI;
 import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.Map;
-
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Dialog for managing Tag CICD configurations.
- * This dialog allows users to view, add, edit, delete, and reorder tag
- * export/import
- * configurations, as well as execute operations directly from the UI.
+ * Dialog for managing Tag CICD configurations. This dialog allows users to view, add, edit, delete,
+ * and reorder tag export/import configurations, as well as execute operations directly from the UI.
  */
 public class TagConfigManagerDialog extends JDialog {
-    private static final Logger logger = LoggerFactory.getLogger(TagConfigManagerDialog.class.getName());
+    private static final Logger logger =
+            LoggerFactory.getLogger(TagConfigManagerDialog.class.getName());
     private static final String[] TABLE_COLUMNS = {
-            "Provider", "Base Tag Path", "Export Path", "Export Mode", "Collision Policy", "Include UDT Defs", "UDT Instance Mode"
+        "Provider",
+        "Base Tag Path",
+        "Export Path",
+        "Export Mode",
+        "Collision Policy",
+        "Include UDT Defs",
+        "UDT Instance Mode"
     };
 
     private final DesignerContext context;
@@ -137,9 +139,11 @@ public class TagConfigManagerDialog extends JDialog {
                     .browse(new URI("https://design-group.github.io/ignition-tag-cicd-module/"));
         } catch (Exception e) {
             logger.error("Error opening documentation URL", e);
-            JOptionPane.showMessageDialog(this,
+            JOptionPane.showMessageDialog(
+                    this,
                     "Error opening documentation: " + e.getMessage(),
-                    "Error", JOptionPane.ERROR_MESSAGE);
+                    "Error",
+                    JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -148,17 +152,18 @@ public class TagConfigManagerDialog extends JDialog {
         panel.setBorder(new EmptyBorder(5, 15, 5, 15));
 
         // Create table model
-        tableModel = new DefaultTableModel(TABLE_COLUMNS, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
+        tableModel =
+                new DefaultTableModel(TABLE_COLUMNS, 0) {
+                    @Override
+                    public boolean isCellEditable(int row, int column) {
+                        return false;
+                    }
 
-            @Override
-            public Class<?> getColumnClass(int columnIndex) {
-                return columnIndex == 5 ? Boolean.class : String.class;
-            }
-        };
+                    @Override
+                    public Class<?> getColumnClass(int columnIndex) {
+                        return columnIndex == 5 ? Boolean.class : String.class;
+                    }
+                };
 
         // Create table
         configTable = new JTable(tableModel);
@@ -178,22 +183,28 @@ public class TagConfigManagerDialog extends JDialog {
         configTable.getColumnModel().getColumn(0).setPreferredWidth(100); // Provider
         configTable.getColumnModel().getColumn(1).setPreferredWidth(150); // Base Tag Path
         configTable.getColumnModel().getColumn(2).setPreferredWidth(250); // Export Path
-        configTable.getColumnModel().getColumn(2).setCellRenderer(new PathOverlapWarningRenderer()); // Add renderer to
-                                                                                                     // Export Path
+        configTable
+                .getColumnModel()
+                .getColumn(2)
+                .setCellRenderer(new PathOverlapWarningRenderer()); // Add renderer to
+        // Export Path
         configTable.getColumnModel().getColumn(3).setPreferredWidth(120); // Export Mode
         configTable.getColumnModel().getColumn(4).setPreferredWidth(100); // Collision Policy
         configTable.getColumnModel().getColumn(5).setPreferredWidth(80); // Include UDT Defs
         configTable.getColumnModel().getColumn(6).setPreferredWidth(110); // UDT Instance Mode
 
         // Double-click to edit
-        configTable.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                if (e.getClickCount() == 2 && configTable.getSelectedRow() != -1 && !isEditOrderMode) {
-                    editConfiguration();
-                }
-            }
-        });
+        configTable.addMouseListener(
+                new MouseAdapter() {
+                    @Override
+                    public void mouseClicked(MouseEvent e) {
+                        if (e.getClickCount() == 2
+                                && configTable.getSelectedRow() != -1
+                                && !isEditOrderMode) {
+                            editConfiguration();
+                        }
+                    }
+                });
 
         JScrollPane scrollPane = new JScrollPane(configTable);
         panel.add(scrollPane, BorderLayout.CENTER);
@@ -280,7 +291,8 @@ public class TagConfigManagerDialog extends JDialog {
             statusLabel.setText(String.format("Loaded %d configurations", count));
         } catch (Exception e) {
             logger.error("Failed to load configurations", e);
-            JOptionPane.showMessageDialog(this,
+            JOptionPane.showMessageDialog(
+                    this,
                     "Failed to load configurations: " + e.getMessage(),
                     "Error",
                     JOptionPane.ERROR_MESSAGE);
@@ -309,27 +321,30 @@ public class TagConfigManagerDialog extends JDialog {
 
             // Get collision policy display name
             String collisionPolicyCode = config.get("collisionPolicy").getAsString();
-            String collisionPolicyDisplay = configManager.getCollisionPolicyDisplayName(collisionPolicyCode);
+            String collisionPolicyDisplay =
+                    configManager.getCollisionPolicyDisplayName(collisionPolicyCode);
 
             // Get include UDT definitions flag (inverse of excludeUdtDefinitions)
-            boolean includeUdtDefinitions = !config.has("excludeUdtDefinitions") ||
-                    !config.get("excludeUdtDefinitions").getAsBoolean();
+            boolean includeUdtDefinitions =
+                    !config.has("excludeUdtDefinitions")
+                            || !config.get("excludeUdtDefinitions").getAsBoolean();
 
             // Get UDT instance mode display name
             String udtInstanceModeDisplay = UdtInstanceMode.ALL.getDisplayName();
             if (config.has("udtInstanceMode")) {
-                udtInstanceModeDisplay = UdtInstanceMode.fromCode(
-                        config.get("udtInstanceMode").getAsString()).getDisplayName();
+                udtInstanceModeDisplay =
+                        UdtInstanceMode.fromCode(config.get("udtInstanceMode").getAsString())
+                                .getDisplayName();
             }
 
             Object[] rowData = {
-                    provider,
-                    baseTagPath.isEmpty() ? "[Provider Root]" : baseTagPath,
-                    sourcePath,
-                    exportModeDisplay,
-                    collisionPolicyDisplay,
-                    includeUdtDefinitions,
-                    udtInstanceModeDisplay
+                provider,
+                baseTagPath.isEmpty() ? "[Provider Root]" : baseTagPath,
+                sourcePath,
+                exportModeDisplay,
+                collisionPolicyDisplay,
+                includeUdtDefinitions,
+                udtInstanceModeDisplay
             };
 
             tableModel.addRow(rowData);
@@ -350,14 +365,14 @@ public class TagConfigManagerDialog extends JDialog {
             configTable.setRowSelectionInterval(newRow, newRow);
             configTable.scrollRectToVisible(configTable.getCellRect(newRow, 0, true));
 
-            statusLabel.setText(String.format("Saved %d configurations", configManager.getConfigCount()));
+            statusLabel.setText(
+                    String.format("Saved %d configurations", configManager.getConfigCount()));
         }
     }
 
     private void editConfiguration() {
         int selectedRow = configTable.getSelectedRow();
-        if (selectedRow == -1)
-            return;
+        if (selectedRow == -1) return;
 
         JsonObject config = configManager.getConfiguration(selectedRow);
         TagConfigEditorDialog dialog = new TagConfigEditorDialog(context, config, configManager);
@@ -371,19 +386,21 @@ public class TagConfigManagerDialog extends JDialog {
             // Maintain selection
             configTable.setRowSelectionInterval(selectedRow, selectedRow);
 
-            statusLabel.setText(String.format("Saved %d configurations", configManager.getConfigCount()));
+            statusLabel.setText(
+                    String.format("Saved %d configurations", configManager.getConfigCount()));
         }
     }
 
     private void deleteConfiguration() {
         int selectedRow = configTable.getSelectedRow();
-        if (selectedRow == -1)
-            return;
+        if (selectedRow == -1) return;
 
-        int confirm = JOptionPane.showConfirmDialog(this,
-                "Are you sure you want to delete this configuration?",
-                "Confirm",
-                JOptionPane.YES_NO_OPTION);
+        int confirm =
+                JOptionPane.showConfirmDialog(
+                        this,
+                        "Are you sure you want to delete this configuration?",
+                        "Confirm",
+                        JOptionPane.YES_NO_OPTION);
 
         if (confirm == JOptionPane.YES_OPTION) {
             configManager.deleteConfiguration(selectedRow);
@@ -395,57 +412,59 @@ public class TagConfigManagerDialog extends JDialog {
 
     private void exportTags() {
         int selectedRow = configTable.getSelectedRow();
-        if (selectedRow == -1)
-            return;
+        if (selectedRow == -1) return;
 
         // Disable buttons during operation
         setOperationInProgress(true);
         statusLabel.setText("Exporting tags...");
 
-        SwingWorker<String, Void> worker = new SwingWorker<String, Void>() {
-            @Override
-            protected String doInBackground() throws Exception {
-                return configManager.exportTags(selectedRow);
-            }
-
-            @Override
-            protected void done() {
-                try {
-                    String result = get();
-                    JsonObject resultObj = configManager.parseResult(result);
-
-                    if (resultObj.get("success").getAsBoolean()) {
-                        statusLabel.setText("Tags exported successfully");
-                    } else {
-                        String error = resultObj.get("error").getAsString();
-                        statusLabel.setText("Export failed: " + error);
-                        JOptionPane.showMessageDialog(TagConfigManagerDialog.this,
-                                "Export error: " + error,
-                                "Error",
-                                JOptionPane.ERROR_MESSAGE);
+        SwingWorker<String, Void> worker =
+                new SwingWorker<String, Void>() {
+                    @Override
+                    protected String doInBackground() throws Exception {
+                        return configManager.exportTags(selectedRow);
                     }
-                } catch (Exception e) {
-                    logger.error("Error processing export result", e);
-                    statusLabel.setText("Export failed: " + e.getMessage());
-                } finally {
-                    setOperationInProgress(false);
-                }
-            }
-        };
+
+                    @Override
+                    protected void done() {
+                        try {
+                            String result = get();
+                            JsonObject resultObj = configManager.parseResult(result);
+
+                            if (resultObj.get("success").getAsBoolean()) {
+                                statusLabel.setText("Tags exported successfully");
+                            } else {
+                                String error = resultObj.get("error").getAsString();
+                                statusLabel.setText("Export failed: " + error);
+                                JOptionPane.showMessageDialog(
+                                        TagConfigManagerDialog.this,
+                                        "Export error: " + error,
+                                        "Error",
+                                        JOptionPane.ERROR_MESSAGE);
+                            }
+                        } catch (Exception e) {
+                            logger.error("Error processing export result", e);
+                            statusLabel.setText("Export failed: " + e.getMessage());
+                        } finally {
+                            setOperationInProgress(false);
+                        }
+                    }
+                };
 
         worker.execute();
     }
 
     private void importTags() {
         int selectedRow = configTable.getSelectedRow();
-        if (selectedRow == -1)
-            return;
+        if (selectedRow == -1) return;
 
         // Confirm import operation
-        int confirm = JOptionPane.showConfirmDialog(this,
-                "Are you sure you want to import tags using this configuration?",
-                "Confirm",
-                JOptionPane.YES_NO_OPTION);
+        int confirm =
+                JOptionPane.showConfirmDialog(
+                        this,
+                        "Are you sure you want to import tags using this configuration?",
+                        "Confirm",
+                        JOptionPane.YES_NO_OPTION);
 
         if (confirm != JOptionPane.YES_OPTION) {
             return;
@@ -455,41 +474,51 @@ public class TagConfigManagerDialog extends JDialog {
         setOperationInProgress(true);
         statusLabel.setText("Importing tags...");
 
-        SwingWorker<String, Void> worker = new SwingWorker<String, Void>() {
-            @Override
-            protected String doInBackground() throws Exception {
-                return configManager.importTags(selectedRow);
-            }
-
-            @Override
-            protected void done() {
-                try {
-                    String result = get();
-                    JsonObject resultObj = configManager.parseResult(result);
-
-                    if (resultObj.get("success").getAsBoolean()) {
-                        JsonObject details = resultObj.getAsJsonObject("details");
-                        int created = details.has("created_tags") ? details.getAsJsonObject("created_tags").size() : 0;
-                        int deleted = details.has("deleted_tags") ? details.getAsJsonObject("deleted_tags").size() : 0;
-
-                        statusLabel.setText(String.format("Tags imported successfully: Created: %d, Deleted: %d",
-                                created, deleted));
-                    } else {
-                        String error = resultObj.get("error").getAsString();
-                        statusLabel.setText("Import failed: " + error);
-                        JOptionPane.showMessageDialog(TagConfigManagerDialog.this,
-                                "Import error: " + error,
-                                "Error",
-                                JOptionPane.ERROR_MESSAGE);
+        SwingWorker<String, Void> worker =
+                new SwingWorker<String, Void>() {
+                    @Override
+                    protected String doInBackground() throws Exception {
+                        return configManager.importTags(selectedRow);
                     }
-                } catch (Exception e) {
-                    logger.error("Error processing import result", e);
-                    statusLabel.setText("Import failed: " + e.getMessage());
-                } finally {
-                    setOperationInProgress(false);
-                }
-            }
-        };
+
+                    @Override
+                    protected void done() {
+                        try {
+                            String result = get();
+                            JsonObject resultObj = configManager.parseResult(result);
+
+                            if (resultObj.get("success").getAsBoolean()) {
+                                JsonObject details = resultObj.getAsJsonObject("details");
+                                int created =
+                                        details.has("created_tags")
+                                                ? details.getAsJsonObject("created_tags").size()
+                                                : 0;
+                                int deleted =
+                                        details.has("deleted_tags")
+                                                ? details.getAsJsonObject("deleted_tags").size()
+                                                : 0;
+
+                                statusLabel.setText(
+                                        String.format(
+                                                "Tags imported successfully: Created: %d, Deleted: %d",
+                                                created, deleted));
+                            } else {
+                                String error = resultObj.get("error").getAsString();
+                                statusLabel.setText("Import failed: " + error);
+                                JOptionPane.showMessageDialog(
+                                        TagConfigManagerDialog.this,
+                                        "Import error: " + error,
+                                        "Error",
+                                        JOptionPane.ERROR_MESSAGE);
+                            }
+                        } catch (Exception e) {
+                            logger.error("Error processing import result", e);
+                            statusLabel.setText("Import failed: " + e.getMessage());
+                        } finally {
+                            setOperationInProgress(false);
+                        }
+                    }
+                };
 
         worker.execute();
     }
@@ -512,14 +541,16 @@ public class TagConfigManagerDialog extends JDialog {
                 }
 
                 statusLabel.setText("Configuration exported to " + selectedFile.getAbsolutePath());
-                JOptionPane.showMessageDialog(this,
+                JOptionPane.showMessageDialog(
+                        this,
                         "Configuration successfully exported to " + selectedFile.getName(),
                         "Export Successful",
                         JOptionPane.INFORMATION_MESSAGE);
             } catch (IOException e) {
                 logger.error("Error exporting configuration file", e);
                 statusLabel.setText("Failed to export configuration");
-                JOptionPane.showMessageDialog(this,
+                JOptionPane.showMessageDialog(
+                        this,
                         "Error exporting configuration: " + e.getMessage(),
                         "Export Error",
                         JOptionPane.ERROR_MESSAGE);
@@ -541,7 +572,8 @@ public class TagConfigManagerDialog extends JDialog {
 
                 // Validate the imported configuration
                 if (newConfigArray == null || newConfigArray.size() == 0) {
-                    throw new IllegalArgumentException("Imported file contains no valid configurations");
+                    throw new IllegalArgumentException(
+                            "Imported file contains no valid configurations");
                 }
 
                 // Replace existing configurations by creating a new array
@@ -553,15 +585,18 @@ public class TagConfigManagerDialog extends JDialog {
                 }
 
                 updateTableModel();
-                statusLabel.setText("Configuration imported from " + selectedFile.getAbsolutePath());
-                JOptionPane.showMessageDialog(this,
+                statusLabel.setText(
+                        "Configuration imported from " + selectedFile.getAbsolutePath());
+                JOptionPane.showMessageDialog(
+                        this,
                         "Configuration successfully imported from " + selectedFile.getName(),
                         "Import Successful",
                         JOptionPane.INFORMATION_MESSAGE);
             } catch (Exception e) {
                 logger.error("Error importing configuration file", e);
                 statusLabel.setText("Failed to import configuration");
-                JOptionPane.showMessageDialog(this,
+                JOptionPane.showMessageDialog(
+                        this,
                         "Error importing configuration: " + e.getMessage(),
                         "Import Error",
                         JOptionPane.ERROR_MESSAGE);
@@ -569,39 +604,46 @@ public class TagConfigManagerDialog extends JDialog {
         }
     }
 
-
     private class PathOverlapWarningRenderer extends DefaultTableCellRenderer {
-    private final Color warningColor = new Color(255, 204, 0);
-    private final Icon warningIcon = VectorIcons.getInteractive("warning", warningColor);
-    
-    @Override
-    public Component getTableCellRendererComponent(JTable table, Object value, 
-            boolean isSelected, boolean hasFocus, int row, int column) {
-        Component comp = super.getTableCellRendererComponent(
-                table, value, isSelected, hasFocus, row, column);
-        
-        // Only add warning icon to the export path column (column 2)
-        if (column == 2 && pathOverlapMap.containsKey(row) && pathOverlapMap.get(row)) {
-            setIcon(warningIcon);
-            setToolTipText("Warning: This path overlaps with another configuration's path");
-        } else {
-            setIcon(null);
-            setToolTipText(null);
+        private final Color warningColor = new Color(255, 204, 0);
+        private final Icon warningIcon = VectorIcons.getInteractive("warning", warningColor);
+
+        @Override
+        public Component getTableCellRendererComponent(
+                JTable table,
+                Object value,
+                boolean isSelected,
+                boolean hasFocus,
+                int row,
+                int column) {
+            Component comp =
+                    super.getTableCellRendererComponent(
+                            table, value, isSelected, hasFocus, row, column);
+
+            // Only add warning icon to the export path column (column 2)
+            if (column == 2 && pathOverlapMap.containsKey(row) && pathOverlapMap.get(row)) {
+                setIcon(warningIcon);
+                setToolTipText("Warning: This path overlaps with another configuration's path");
+            } else {
+                setIcon(null);
+                setToolTipText(null);
+            }
+
+            return comp;
         }
-        
-        return comp;
     }
-}
 
     private void toggleEditOrderMode() {
         if (!isEditOrderMode) {
             if (!hasShownOrderConfirmation) {
-                int confirm = JOptionPane.showConfirmDialog(this,
-                        "The order of configurations determines the sequence of tag imports.\n" +
-                                "Drag rows to reorder. Do you want to proceed?",
-                        "Edit Order Mode",
-                        JOptionPane.YES_NO_OPTION,
-                        JOptionPane.INFORMATION_MESSAGE);
+                int confirm =
+                        JOptionPane.showConfirmDialog(
+                                this,
+                                "The order of configurations determines the sequence of tag imports.\n"
+                                        + "Drag rows to reorder. Do you want to proceed?",
+                                "Edit Order Mode",
+                                JOptionPane.YES_NO_OPTION,
+                                JOptionPane.INFORMATION_MESSAGE);
                 if (confirm != JOptionPane.YES_OPTION) {
                     return;
                 }
@@ -623,7 +665,8 @@ public class TagConfigManagerDialog extends JDialog {
             } catch (Exception e) {
                 logger.error("Failed to save configuration order", e);
                 statusLabel.setText("Failed to save order: " + e.getMessage());
-                JOptionPane.showMessageDialog(this,
+                JOptionPane.showMessageDialog(
+                        this,
                         "Error saving order: " + e.getMessage(),
                         "Save Error",
                         JOptionPane.ERROR_MESSAGE);
@@ -676,7 +719,7 @@ public class TagConfigManagerDialog extends JDialog {
                 return new Transferable() {
                     @Override
                     public DataFlavor[] getTransferDataFlavors() {
-                        return new DataFlavor[] { rowFlavor };
+                        return new DataFlavor[] {rowFlavor};
                     }
 
                     @Override
@@ -745,7 +788,11 @@ public class TagConfigManagerDialog extends JDialog {
                 // Update selection
                 configTable.setRowSelectionInterval(adjustedDropRow, adjustedDropRow);
 
-                statusLabel.setText("Moved row from position " + (sourceRow + 1) + " to " + (adjustedDropRow + 1));
+                statusLabel.setText(
+                        "Moved row from position "
+                                + (sourceRow + 1)
+                                + " to "
+                                + (adjustedDropRow + 1));
                 return true;
             } catch (Exception e) {
                 logger.error("Error during drag-and-drop", e);

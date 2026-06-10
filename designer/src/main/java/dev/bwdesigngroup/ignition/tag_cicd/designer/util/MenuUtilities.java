@@ -1,25 +1,22 @@
 package dev.bwdesigngroup.ignition.tag_cicd.designer.util;
 
-import javax.swing.*;
+import com.inductiveautomation.ignition.client.icons.VectorIcons;
 import java.awt.event.ActionListener;
+import javax.swing.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import com.inductiveautomation.ignition.client.icons.VectorIcons;
 
-/**
- * Utilities for working with the Designer menu system.
- */
+/** Utilities for working with the Designer menu system. */
 public class MenuUtilities {
     private static final Logger logger = LoggerFactory.getLogger(MenuUtilities.class.getName());
 
     /**
      * Adds a menu item to the specified top-level menu.
-     * 
-     * @param frame          The designer frame containing the menu bar
-     * @param menuName       The name of the top-level menu to add to (e.g.,
-     *                       "Tools")
-     * @param itemName       The name of the menu item to add
-     * @param iconName       The name of the VectorIcon to use for the menu item
+     *
+     * @param frame The designer frame containing the menu bar
+     * @param menuName The name of the top-level menu to add to (e.g., "Tools")
+     * @param itemName The name of the menu item to add
+     * @param iconName The name of the VectorIcon to use for the menu item
      * @param actionListener The action to perform when the menu item is clicked
      * @param addToBeginning Whether to add the item at the beginning of the menu
      * @return True if the menu item was added successfully, false otherwise

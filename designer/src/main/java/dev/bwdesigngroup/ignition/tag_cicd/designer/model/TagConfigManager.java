@@ -1,33 +1,24 @@
 package dev.bwdesigngroup.ignition.tag_cicd.designer.model;
 
-import dev.bwdesigngroup.ignition.tag_cicd.common.TagCICDRPC;
-import dev.bwdesigngroup.ignition.tag_cicd.common.constants.TagCICDConstants;
-import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
-import dev.bwdesigngroup.ignition.tag_cicd.designer.rpc.GatewayRpcClient;
 import com.inductiveautomation.ignition.common.gson.Gson;
 import com.inductiveautomation.ignition.common.gson.GsonBuilder;
 import com.inductiveautomation.ignition.common.gson.JsonArray;
 import com.inductiveautomation.ignition.common.gson.JsonObject;
-import com.inductiveautomation.ignition.common.gson.JsonParser;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
+import dev.bwdesigngroup.ignition.tag_cicd.common.TagCICDRPC;
+import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
+import dev.bwdesigngroup.ignition.tag_cicd.designer.rpc.GatewayRpcClient;
 import java.io.File;
-import java.io.FileWriter;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
- * Data model for managing tag configurations.
- * This class handles loading, saving, and executing operations on tag
- * configurations.
+ * Data model for managing tag configurations. This class handles loading, saving, and executing
+ * operations on tag configurations.
  */
 public class TagConfigManager {
     private static final Logger logger = LoggerFactory.getLogger(TagConfigManager.class.getName());
@@ -49,7 +40,7 @@ public class TagConfigManager {
 
     /**
      * Loads configurations from the export-config.json file.
-     * 
+     *
      * @throws Exception if an error occurs during loading
      */
     public void loadConfigurations() throws Exception {
@@ -59,7 +50,7 @@ public class TagConfigManager {
 
     /**
      * Saves configurations to the export-config.json file.
-     * 
+     *
      * @throws Exception if an error occurs during saving
      */
     public void saveConfigurations() throws Exception {
@@ -70,8 +61,11 @@ public class TagConfigManager {
         JsonObject resultObj = gson.fromJson(result, JsonObject.class);
 
         if (!resultObj.get("success").getAsBoolean()) {
-            throw new Exception("Failed to save configurations: " +
-                    (resultObj.has("error") ? resultObj.get("error").getAsString() : "Unknown error"));
+            throw new Exception(
+                    "Failed to save configurations: "
+                            + (resultObj.has("error")
+                                    ? resultObj.get("error").getAsString()
+                                    : "Unknown error"));
         }
 
         logger.debug("Saved {} configurations to gateway", configArray.size());
@@ -79,7 +73,7 @@ public class TagConfigManager {
 
     /**
      * Gets the configuration at the specified index.
-     * 
+     *
      * @param index the index of the configuration to get
      * @return the configuration at the specified index
      */
@@ -89,7 +83,7 @@ public class TagConfigManager {
 
     /**
      * Gets the number of configurations.
-     * 
+     *
      * @return the number of configurations
      */
     public int getConfigCount() {
@@ -98,7 +92,7 @@ public class TagConfigManager {
 
     /**
      * Gets the configuration array.
-     * 
+     *
      * @return the configuration array
      */
     public JsonArray getConfigArray() {
@@ -107,7 +101,7 @@ public class TagConfigManager {
 
     /**
      * Adds a new configuration.
-     * 
+     *
      * @param config the configuration to add
      * @throws Exception if an error occurs during saving
      */
@@ -122,8 +116,8 @@ public class TagConfigManager {
 
     /**
      * Updates an existing configuration.
-     * 
-     * @param index  the index of the configuration to update
+     *
+     * @param index the index of the configuration to update
      * @param config the new configuration
      * @throws Exception if an error occurs during saving
      */
@@ -138,7 +132,7 @@ public class TagConfigManager {
 
     /**
      * Deletes a configuration.
-     * 
+     *
      * @param index the index of the configuration to delete
      * @throws Exception if an error occurs during saving
      */
@@ -153,7 +147,7 @@ public class TagConfigManager {
 
     /**
      * Exports tags using the configuration at the specified index.
-     * 
+     *
      * @param index the index of the configuration to use
      * @return the result of the export operation
      * @throws Exception if an error occurs during export
@@ -168,15 +162,28 @@ public class TagConfigManager {
             String exportMode = config.get("exportMode").getAsString();
 
             // Convert includeUdtDefinitions to excludeUdtDefinitions (inverse logic)
-            boolean excludeUdtDefinitions = config.has("excludeUdtDefinitions")
-                    ? config.get("excludeUdtDefinitions").getAsBoolean()
-                    : false;
-            String udtInstanceMode = config.has("udtInstanceMode")
-                    ? config.get("udtInstanceMode").getAsString()
-                    : "all";
+            boolean excludeUdtDefinitions =
+                    config.has("excludeUdtDefinitions")
+                            ? config.get("excludeUdtDefinitions").getAsBoolean()
+                            : false;
+            String udtInstanceMode =
+                    config.has("udtInstanceMode")
+                            ? config.get("udtInstanceMode").getAsString()
+                            : "all";
 
-            Future<String> future = executor.submit(() -> rpc.exportTags(
-                    provider, baseTagPath, filePath, true, false, exportMode, true, excludeUdtDefinitions, udtInstanceMode));
+            Future<String> future =
+                    executor.submit(
+                            () ->
+                                    rpc.exportTags(
+                                            provider,
+                                            baseTagPath,
+                                            filePath,
+                                            true,
+                                            false,
+                                            exportMode,
+                                            true,
+                                            excludeUdtDefinitions,
+                                            udtInstanceMode));
 
             return future.get(RPC_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         } catch (Exception e) {
@@ -187,7 +194,7 @@ public class TagConfigManager {
 
     /**
      * Imports tags using the configuration at the specified index.
-     * 
+     *
      * @param index the index of the configuration to use
      * @return the result of the import operation
      * @throws Exception if an error occurs during import
@@ -202,8 +209,15 @@ public class TagConfigManager {
             String collisionPolicy = config.get("collisionPolicy").getAsString();
             String exportMode = config.get("exportMode").getAsString();
 
-            Future<String> future = executor.submit(() -> rpc.importTags(
-                    provider, baseTagPath, sourcePath, collisionPolicy, exportMode));
+            Future<String> future =
+                    executor.submit(
+                            () ->
+                                    rpc.importTags(
+                                            provider,
+                                            baseTagPath,
+                                            sourcePath,
+                                            collisionPolicy,
+                                            exportMode));
 
             return future.get(RPC_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         } catch (Exception e) {
@@ -214,7 +228,7 @@ public class TagConfigManager {
 
     /**
      * Gets the display name for the given export mode code.
-     * 
+     *
      * @param code the export mode code
      * @return the display name
      */
@@ -229,7 +243,7 @@ public class TagConfigManager {
 
     /**
      * Gets the display name for the given collision policy code.
-     * 
+     *
      * @param code the collision policy code
      * @return the display name
      */
@@ -250,7 +264,7 @@ public class TagConfigManager {
 
     /**
      * Gets the available tag providers.
-     * 
+     *
      * @return an array of tag provider names
      */
     public String[] getTagProviders() {
@@ -266,7 +280,7 @@ public class TagConfigManager {
 
     /**
      * Checks if a configuration's export path overlaps with other configurations.
-     * 
+     *
      * @param configIndex The index of the config to check, or -1 to check a new path
      * @param sourcePath The source path to check
      * @return true if there's an overlap, false otherwise
@@ -275,31 +289,31 @@ public class TagConfigManager {
         if (sourcePath == null || sourcePath.isEmpty()) {
             return false;
         }
-        
+
         File checkPath = new File(sourcePath);
-        
+
         for (int i = 0; i < configArray.size(); i++) {
             // Skip comparing with itself
             if (i == configIndex) {
                 continue;
             }
-            
+
             JsonObject config = configArray.get(i).getAsJsonObject();
             String otherPath = config.get("sourcePath").getAsString();
             File otherFile = new File(otherPath);
-            
+
             // Check if one path is a subdirectory of the other
             if (isPathOverlapping(checkPath, otherFile)) {
                 return true;
             }
         }
-        
+
         return false;
     }
 
     /**
      * Determines if two paths overlap (one is contained within the other).
-     * 
+     *
      * @param path1 First path
      * @param path2 Second path
      * @return true if paths overlap, false otherwise
@@ -308,11 +322,11 @@ public class TagConfigManager {
         try {
             String canonical1 = path1.getCanonicalPath();
             String canonical2 = path2.getCanonicalPath();
-            
+
             // Check if one path is a subdirectory of the other
-            return canonical1.startsWith(canonical2 + File.separator) ||
-                canonical2.startsWith(canonical1 + File.separator) ||
-                canonical1.equals(canonical2);
+            return canonical1.startsWith(canonical2 + File.separator)
+                    || canonical2.startsWith(canonical1 + File.separator)
+                    || canonical1.equals(canonical2);
         } catch (IOException e) {
             logger.warn("Error comparing paths: {} and {}", path1, path2, e);
             // If we can't determine, assume they might overlap to be safe
@@ -322,7 +336,7 @@ public class TagConfigManager {
 
     /**
      * Parses a result string into a JsonObject.
-     * 
+     *
      * @param result the result string
      * @return the parsed JsonObject
      */
@@ -330,9 +344,7 @@ public class TagConfigManager {
         return gson.fromJson(result, JsonObject.class);
     }
 
-    /**
-     * Shuts down the executor service.
-     */
+    /** Shuts down the executor service. */
     public void shutdown() {
         executor.shutdown();
         try {

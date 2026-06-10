@@ -6,19 +6,13 @@ package dev.bwdesigngroup.ignition.tag_cicd.common.model;
  * @author Alex Spyksma
  */
 public enum UdtInstanceMode {
-    /**
-     * Keep all member tags (default, preserves current behavior)
-     */
+    /** Keep all member tags (default, preserves current behavior) */
     ALL("all", "All Members (Ignition Default)"),
 
-    /**
-     * Only keep member tags that have overrides (properties beyond name and tagType)
-     */
+    /** Only keep member tags that have overrides (properties beyond name and tagType) */
     OVERRIDES_ONLY("minimalAllowOverride", "Minimal - Allow Overrides"),
 
-    /**
-     * Strip all member tags from UDT instances
-     */
+    /** Strip all member tags from UDT instances */
     NONE("minimalSkipOverride", "Minimal - Remove Overrides");
 
     private final String code;

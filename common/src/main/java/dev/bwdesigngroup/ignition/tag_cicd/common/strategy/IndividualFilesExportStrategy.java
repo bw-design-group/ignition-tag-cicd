@@ -1,11 +1,5 @@
 package dev.bwdesigngroup.ignition.tag_cicd.common.strategy;
 
-import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
-import dev.bwdesigngroup.ignition.tag_cicd.common.model.UdtInstanceMode;
-import dev.bwdesigngroup.ignition.tag_cicd.common.util.FileUtilities;
-import dev.bwdesigngroup.ignition.tag_cicd.common.util.TagConfigUtilities;
-import dev.bwdesigngroup.ignition.tag_cicd.common.util.TagExportUtilities;
-import dev.bwdesigngroup.ignition.tag_cicd.common.util.TagImportUtilities;
 import com.inductiveautomation.ignition.common.gson.JsonArray;
 import com.inductiveautomation.ignition.common.gson.JsonElement;
 import com.inductiveautomation.ignition.common.gson.JsonObject;
@@ -16,9 +10,12 @@ import com.inductiveautomation.ignition.common.tags.config.TagConfigurationModel
 import com.inductiveautomation.ignition.common.tags.model.TagPath;
 import com.inductiveautomation.ignition.common.tags.paths.BasicTagPath;
 import com.inductiveautomation.ignition.gateway.tags.model.GatewayTagManager;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
+import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
+import dev.bwdesigngroup.ignition.tag_cicd.common.model.UdtInstanceMode;
+import dev.bwdesigngroup.ignition.tag_cicd.common.util.FileUtilities;
+import dev.bwdesigngroup.ignition.tag_cicd.common.util.TagConfigUtilities;
+import dev.bwdesigngroup.ignition.tag_cicd.common.util.TagExportUtilities;
+import dev.bwdesigngroup.ignition.tag_cicd.common.util.TagImportUtilities;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -28,15 +25,17 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
- * Strategy for exporting/importing tags as individual files in a folder
- * structure.
- * 
+ * Strategy for exporting/importing tags as individual files in a folder structure.
+ *
  * @author Keith Gamble
  */
 public class IndividualFilesExportStrategy implements TagExportImportStrategy {
-    private static final Logger logger = LoggerFactory.getLogger(IndividualFilesExportStrategy.class.getName());
+    private static final Logger logger =
+            LoggerFactory.getLogger(IndividualFilesExportStrategy.class.getName());
 
     @Override
     public void exportTagsToDisk(
@@ -48,22 +47,28 @@ public class IndividualFilesExportStrategy implements TagExportImportStrategy {
             String filePath,
             boolean deleteExisting,
             boolean excludeUdtDefinitions,
-            UdtInstanceMode udtInstanceMode) throws IOException {
+            UdtInstanceMode udtInstanceMode)
+            throws IOException {
 
         boolean cleanupPerformed = false;
 
         try {
             logger.info(
                     "Exporting tags as individual files: provider={}, baseTagPath={}, filePath={}, recursive={}, deleteExisting={}",
-                    provider, baseTagPath, filePath, recursive, deleteExisting);
+                    provider,
+                    baseTagPath,
+                    filePath,
+                    recursive,
+                    deleteExisting);
 
             // CRITICAL: Validate configuration BEFORE any file operations
             logger.debug("Validating export configuration...");
-            TagExportUtilities.validateExportConfiguration(tagManager, provider, baseTagPath, recursive,
-                    localPropsOnly);
-
-            TagConfigurationModel tagConfigurationModel = TagConfigUtilities.getTagConfigurationModel(
+            TagExportUtilities.validateExportConfiguration(
                     tagManager, provider, baseTagPath, recursive, localPropsOnly);
+
+            TagConfigurationModel tagConfigurationModel =
+                    TagConfigUtilities.getTagConfigurationModel(
+                            tagManager, provider, baseTagPath, recursive, localPropsOnly);
             JsonObject tagsJson = TagExportUtilities.convertToJsonObject(tagConfigurationModel);
 
             TagExportUtilities.filterUdtInstanceMembers(tagsJson, udtInstanceMode);
@@ -72,11 +77,15 @@ public class IndividualFilesExportStrategy implements TagExportImportStrategy {
             if (hasUnknownTagTypes(tagsJson)) {
                 String errorMsg = "Export validation failed: Contains Unknown tag types. ";
                 if (baseTagPath != null && baseTagPath.startsWith("_types_/")) {
-                    errorMsg += "The UDT folder '" + baseTagPath + "' may not exist or may be empty. " +
-                            "Please verify the folder exists and contains UDT definitions.";
+                    errorMsg +=
+                            "The UDT folder '"
+                                    + baseTagPath
+                                    + "' may not exist or may be empty. "
+                                    + "Please verify the folder exists and contains UDT definitions.";
                 } else {
-                    errorMsg += "This usually indicates an invalid tag path or empty folder. " +
-                            "Please verify the tag path exists and contains tags.";
+                    errorMsg +=
+                            "This usually indicates an invalid tag path or empty folder. "
+                                    + "Please verify the tag path exists and contains tags.";
                 }
                 throw new IOException(errorMsg);
             }
@@ -84,29 +93,35 @@ public class IndividualFilesExportStrategy implements TagExportImportStrategy {
             // Check if this is an individual tag export (not a folder/container export)
             boolean isIndividualTagExport = isSingleTag(tagsJson);
 
-            // if tagsJson is an atomic tag or UDT instance, the filePath must drop the suffix that matches the tag name
+            // if tagsJson is an atomic tag or UDT instance, the filePath must drop the suffix that
+            // matches the tag name
             if (isIndividualTagExport) {
                 String tagName = tagsJson.get("name").getAsString();
                 if (filePath.endsWith(tagName)) {
                     filePath = filePath.substring(0, filePath.length() - tagName.length());
                 }
-            }            
+            }
 
             String directoryPath = ensureDirectoryPath(filePath);
             File directory = new File(directoryPath);
             if (!directory.exists()) {
                 if (!directory.mkdirs()) {
-                    throw new IOException("Failed to create directory: " + directory.getAbsolutePath());
+                    throw new IOException(
+                            "Failed to create directory: " + directory.getAbsolutePath());
                 }
             }
 
             // Only perform cleanup for folder/container exports, not individual tag exports
             if (deleteExisting && !isIndividualTagExport) {
-                logger.info("Validation successful - proceeding with cleanup of directory: {}", directoryPath);
+                logger.info(
+                        "Validation successful - proceeding with cleanup of directory: {}",
+                        directoryPath);
                 FileUtilities.deleteExistingFiles(directoryPath, tagsJson);
                 cleanupPerformed = true;
             } else if (isIndividualTagExport) {
-                logger.info("Skipping directory cleanup for individual tag export: {}", tagsJson.get("name").getAsString());
+                logger.info(
+                        "Skipping directory cleanup for individual tag export: {}",
+                        tagsJson.get("name").getAsString());
             }
 
             saveTagsAsIndividualFiles(tagsJson, directoryPath, excludeUdtDefinitions);
@@ -123,22 +138,24 @@ public class IndividualFilesExportStrategy implements TagExportImportStrategy {
 
             // If we performed cleanup but export failed, warn the user
             if (cleanupPerformed) {
-                logger.warn("Export failed after cleanup was performed. Directory may be in inconsistent state: {}",
+                logger.warn(
+                        "Export failed after cleanup was performed. Directory may be in inconsistent state: {}",
                         filePath);
                 throw new IOException(
                         "Export failed after directory cleanup. The target directory may be in an inconsistent state. "
-                                +
-                                "Original error: " + e.getMessage(),
+                                + "Original error: "
+                                + e.getMessage(),
                         e);
             }
 
-            throw new IOException("Failed to export tags as individual files: " + e.getMessage(), e);
+            throw new IOException(
+                    "Failed to export tags as individual files: " + e.getMessage(), e);
         }
     }
 
     /**
      * Checks if the JSON structure contains any Unknown tag types.
-     * 
+     *
      * @param json the JSON to check
      * @return true if Unknown tag types are found
      */
@@ -154,7 +171,8 @@ public class IndividualFilesExportStrategy implements TagExportImportStrategy {
             for (JsonElement tagElement : tags) {
                 if (tagElement.isJsonObject()) {
                     JsonObject tagObject = tagElement.getAsJsonObject();
-                    if (tagObject.has("tagType") && "Unknown".equals(tagObject.get("tagType").getAsString())) {
+                    if (tagObject.has("tagType")
+                            && "Unknown".equals(tagObject.get("tagType").getAsString())) {
                         return true;
                     }
                     // Recursively check nested structures
@@ -174,14 +192,18 @@ public class IndividualFilesExportStrategy implements TagExportImportStrategy {
             String provider,
             String baseTagPath,
             String sourcePath,
-            String collisionPolicy) throws IOException {
+            String collisionPolicy)
+            throws IOException {
         JsonObject responseObject = new JsonObject();
         JsonObject createdTags = new JsonObject();
         JsonObject deletedTags = new JsonObject();
 
         logger.info(
                 "Importing tags from directory: provider={}, baseTagPath={}, sourcePath={}, collisionPolicy={}",
-                provider, baseTagPath, sourcePath, collisionPolicy);
+                provider,
+                baseTagPath,
+                sourcePath,
+                collisionPolicy);
 
         File directory = new File(sourcePath);
         if (!directory.exists() || !directory.isDirectory()) {
@@ -189,19 +211,28 @@ public class IndividualFilesExportStrategy implements TagExportImportStrategy {
         }
 
         boolean deleteTags = "d".equalsIgnoreCase(collisionPolicy);
-        CollisionPolicy policy = CollisionPolicy.fromString(
-                deleteTags ? "o" : (collisionPolicy.isEmpty() ? "a" : collisionPolicy));
+        CollisionPolicy policy =
+                CollisionPolicy.fromString(
+                        deleteTags ? "o" : (collisionPolicy.isEmpty() ? "a" : collisionPolicy));
 
         if (deleteTags) {
             logger.info("Deleting existing tags at {}/{}", provider, baseTagPath);
             try {
-                TagPath tagPath = new BasicTagPath(provider,
-                        baseTagPath.isEmpty() ? List.of() : List.of(baseTagPath.split("/")));
-                TagConfigurationModel baseTagsConfig = TagConfigUtilities.getTagConfigurationModel(
-                        tagManager, provider, baseTagPath, true, false);
-                List<QualityCode> deletedQualityCodes = TagConfigUtilities.deleteTagsInConfigurationModel(
-                        tagManager, provider, tagPath, baseTagsConfig);
-                deletedTags.add(baseTagPath, TagConfigUtilities.convertQualityCodesToArray(deletedQualityCodes));
+                TagPath tagPath =
+                        new BasicTagPath(
+                                provider,
+                                baseTagPath.isEmpty()
+                                        ? List.of()
+                                        : List.of(baseTagPath.split("/")));
+                TagConfigurationModel baseTagsConfig =
+                        TagConfigUtilities.getTagConfigurationModel(
+                                tagManager, provider, baseTagPath, true, false);
+                List<QualityCode> deletedQualityCodes =
+                        TagConfigUtilities.deleteTagsInConfigurationModel(
+                                tagManager, provider, tagPath, baseTagsConfig);
+                deletedTags.add(
+                        baseTagPath,
+                        TagConfigUtilities.convertQualityCodesToArray(deletedQualityCodes));
             } catch (Exception e) {
                 logger.error("Failed to delete existing tags: {}", e.getMessage(), e);
                 throw new IOException("Failed to delete existing tags: " + e.getMessage(), e);
@@ -211,13 +242,16 @@ public class IndividualFilesExportStrategy implements TagExportImportStrategy {
         try {
             JsonObject tagsJson = TagImportUtilities.readTagsFromDirectory(sourcePath, "");
 
-            // If the baseTagPath contains _types_ as a part of the path, that means we are sub-selected into a
-            // UDT folder. So we should sort our current object at the root assuming its a types folder
+            // If the baseTagPath contains _types_ as a part of the path, that means we are
+            // sub-selected into a
+            // UDT folder. So we should sort our current object at the root assuming its a types
+            // folder
             JsonObject typesFolder;
             String typesBasePath;
 
             if (baseTagPath.contains("_types_")) {
-                // We're already in a types folder, so treat the entire structure as the types folder
+                // We're already in a types folder, so treat the entire structure as the types
+                // folder
                 typesFolder = tagsJson;
                 typesBasePath = baseTagPath;
             } else {
@@ -229,18 +263,26 @@ public class IndividualFilesExportStrategy implements TagExportImportStrategy {
             if (typesFolder != null && typesFolder.has("tags")) {
                 TagPath typesPath = new BasicTagPath(provider, List.of(typesBasePath.split("/")));
 
-                List<JsonObject> sortedUdtTypes = sortUdtTypesByDependencies(typesFolder.getAsJsonArray("tags"));
+                List<JsonObject> sortedUdtTypes =
+                        sortUdtTypesByDependencies(typesFolder.getAsJsonArray("tags"));
 
                 for (JsonObject udtTypeObject : sortedUdtTypes) {
                     String udtName = udtTypeObject.get("name").getAsString();
-                    List<QualityCode> qualityCodes = tagManager
-                            .importTagsAsync(typesPath, TagUtilities.jsonToString(udtTypeObject), "json", policy)
-                            .join();
-                    createdTags.add(typesPath.toString() + "/" + udtName,
+                    List<QualityCode> qualityCodes =
+                            tagManager
+                                    .importTagsAsync(
+                                            typesPath,
+                                            TagUtilities.jsonToString(udtTypeObject),
+                                            "json",
+                                            policy)
+                                    .join();
+                    createdTags.add(
+                            typesPath.toString() + "/" + udtName,
                             TagConfigUtilities.convertQualityCodesToArray(qualityCodes));
                 }
 
-                // Only remove the types folder if we found it within the structure (not when we're already in types)
+                // Only remove the types folder if we found it within the structure (not when we're
+                // already in types)
                 if (!baseTagPath.contains("_types_")) {
                     tagsJson.getAsJsonArray("tags").remove(typesFolder);
                 }
@@ -249,7 +291,8 @@ public class IndividualFilesExportStrategy implements TagExportImportStrategy {
             // Only do recursive import if we're not already in a types folder
             // (since we've already processed all UDT types above)
             if (!baseTagPath.contains("_types_") || typesFolder == null) {
-                importTagsRecursively(tagManager, provider, baseTagPath, policy, createdTags, tagsJson);
+                importTagsRecursively(
+                        tagManager, provider, baseTagPath, policy, createdTags, tagsJson);
             }
         } catch (Exception e) {
             logger.error("Failed to import tags from directory: {}", e.getMessage(), e);
@@ -273,15 +316,21 @@ public class IndividualFilesExportStrategy implements TagExportImportStrategy {
         return filePath.endsWith("/") ? filePath : filePath + "/";
     }
 
-    private void saveTagsAsIndividualFiles(JsonObject json, String baseFilePath, boolean excludeUdtDefinitions)
+    private void saveTagsAsIndividualFiles(
+            JsonObject json, String baseFilePath, boolean excludeUdtDefinitions)
             throws IOException {
-        // Check if this is a single tag (AtomicTag, UdtInstance, UdtType, etc.) rather than a container
+        // Check if this is a single tag (AtomicTag, UdtInstance, UdtType, etc.) rather than a
+        // container
         if (isSingleTag(json)) {
             // Handle single tag case - save directly as JSON file
             String tagName = json.get("name").getAsString();
             JsonObject sortedTag = (JsonObject) FileUtilities.sortJsonElementRecursively(json);
             String filePath = baseFilePath + tagName + ".json";
-            logger.info("Saving individual tag '{}' (type: {}) to: {}", tagName, json.get("tagType").getAsString(), filePath);
+            logger.info(
+                    "Saving individual tag '{}' (type: {}) to: {}",
+                    tagName,
+                    json.get("tagType").getAsString(),
+                    filePath);
             FileUtilities.saveJsonToFile(sortedTag, filePath);
             return;
         }
@@ -293,7 +342,9 @@ public class IndividualFilesExportStrategy implements TagExportImportStrategy {
                 String tagType = tagObject.get("tagType").getAsString();
                 String tagName = tagObject.get("name").getAsString();
 
-                if (excludeUdtDefinitions && "_types_".equals(tagName) && "Folder".equals(tagType)) {
+                if (excludeUdtDefinitions
+                        && "_types_".equals(tagName)
+                        && "Folder".equals(tagType)) {
                     logger.info("Skipping _types_ folder due to excludeUdtDefinitions=true");
                     continue;
                 }
@@ -358,9 +409,9 @@ public class IndividualFilesExportStrategy implements TagExportImportStrategy {
     }
 
     private void findUdtDependencies(JsonObject jsonObject, Set<String> dependencies) {
-        if (jsonObject.has("tagType") &&
-                jsonObject.get("tagType").getAsString().equals("UdtInstance") &&
-                jsonObject.has("typeId")) {
+        if (jsonObject.has("tagType")
+                && jsonObject.get("tagType").getAsString().equals("UdtInstance")
+                && jsonObject.has("typeId")) {
             dependencies.add(jsonObject.get("typeId").getAsString());
         }
 
@@ -453,18 +504,24 @@ public class IndividualFilesExportStrategy implements TagExportImportStrategy {
 
             if ("Folder".equals(tagType)) {
                 String folderPath = baseTagPath.isEmpty() ? tagName : baseTagPath + "/" + tagName;
-                importTagsRecursively(tagManager, provider, folderPath, collisionPolicy, createdTags, tagObject);
+                importTagsRecursively(
+                        tagManager, provider, folderPath, collisionPolicy, createdTags, tagObject);
             } else {
                 JsonObject singleTagJson = new JsonObject();
                 singleTagJson.add("tags", new JsonArray());
                 singleTagJson.getAsJsonArray("tags").add(tagObject);
 
                 try {
-                    List<QualityCode> qualityCodes = tagManager
-                            .importTagsAsync(basePath, TagUtilities.jsonToString(singleTagJson), "json",
-                                    collisionPolicy)
-                            .join();
-                    createdTags.add(basePath.toString() + "/" + tagName,
+                    List<QualityCode> qualityCodes =
+                            tagManager
+                                    .importTagsAsync(
+                                            basePath,
+                                            TagUtilities.jsonToString(singleTagJson),
+                                            "json",
+                                            collisionPolicy)
+                                    .join();
+                    createdTags.add(
+                            basePath.toString() + "/" + tagName,
                             TagConfigUtilities.convertQualityCodesToArray(qualityCodes));
                 } catch (Exception e) {
                     logger.error("Error importing tag {}: {}", tagName, e.getMessage(), e);
@@ -474,16 +531,17 @@ public class IndividualFilesExportStrategy implements TagExportImportStrategy {
     }
 
     /**
-     * Determines if the given JSON object represents a single tag (AtomicTag, UdtInstance, or UdtType)
-     * rather than a container/folder structure.
+     * Determines if the given JSON object represents a single tag (AtomicTag, UdtInstance, or
+     * UdtType) rather than a container/folder structure.
      *
      * @param json the JSON object to check
      * @return true if it represents a single tag, false otherwise
      */
     private boolean isSingleTag(JsonObject json) {
-        return json.has("tagType") && json.has("name") &&
-               ("AtomicTag".equals(json.get("tagType").getAsString()) ||
-                "UdtInstance".equals(json.get("tagType").getAsString()) ||
-                "UdtType".equals(json.get("tagType").getAsString()));
+        return json.has("tagType")
+                && json.has("name")
+                && ("AtomicTag".equals(json.get("tagType").getAsString())
+                        || "UdtInstance".equals(json.get("tagType").getAsString())
+                        || "UdtType".equals(json.get("tagType").getAsString()));
     }
 }

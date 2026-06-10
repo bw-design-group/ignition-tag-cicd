@@ -1,25 +1,18 @@
 package dev.bwdesigngroup.ignition.tag_cicd.designer.dialog;
 
+import com.inductiveautomation.ignition.common.gson.Gson;
+import com.inductiveautomation.ignition.designer.model.DesignerContext;
 import dev.bwdesigngroup.ignition.tag_cicd.common.TagCICDRPC;
-import dev.bwdesigngroup.ignition.tag_cicd.common.constants.TagCICDConstants;
 import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
 import dev.bwdesigngroup.ignition.tag_cicd.designer.rpc.GatewayRpcClient;
 import dev.bwdesigngroup.ignition.tag_cicd.designer.util.DialogUtilities;
-import com.inductiveautomation.ignition.common.gson.Gson;
-import com.inductiveautomation.ignition.common.tags.model.TagManager;
-import com.inductiveautomation.ignition.common.tags.model.TagProvider;
-import com.inductiveautomation.ignition.designer.model.DesignerContext;
-
-import javax.swing.*;
-import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.io.File;
 import java.util.Arrays;
-import java.util.Collection;
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 
-/**
- * Dialog for importing tags.
- */
+/** Dialog for importing tags. */
 public class TagImportDialog extends JDialog {
     private final DesignerContext context;
     private final JTextField baseTagPathField;
@@ -49,9 +42,10 @@ public class TagImportDialog extends JDialog {
         baseTagPathField = new JTextField(20);
 
         JLabel exportModeLabel = new JLabel("Export Mode:");
-        String[] exportModes = Arrays.stream(ExportMode.values())
-                .map(mode -> mode.getDisplayName())
-                .toArray(String[]::new);
+        String[] exportModes =
+                Arrays.stream(ExportMode.values())
+                        .map(mode -> mode.getDisplayName())
+                        .toArray(String[]::new);
         exportModeComboBox = new JComboBox<>(exportModes);
         exportModeComboBox.setSelectedItem(ExportMode.INDIVIDUAL_FILES.getDisplayName());
 
@@ -59,7 +53,9 @@ public class TagImportDialog extends JDialog {
         exportModeComboBox.addActionListener(e -> updateFileChooserMode());
 
         JLabel collisionPolicyLabel = new JLabel("Collision Policy:");
-        String[] collisionPolicies = { "Abort (a)", "Merge (m)", "Overwrite (o)", "Delete and Replace (d)" };
+        String[] collisionPolicies = {
+            "Abort (a)", "Merge (m)", "Overwrite (o)", "Delete and Replace (d)"
+        };
         collisionPolicyComboBox = new JComboBox<>(collisionPolicies);
         collisionPolicyComboBox.setSelectedIndex(0);
 
@@ -70,11 +66,11 @@ public class TagImportDialog extends JDialog {
 
         // Set up export mode help tooltip
         exportModeComboBox.setToolTipText(
-                "<html>" +
-                        "<b>Single File:</b> Import from a single JSON file<br>" +
-                        "<b>Individual Files:</b> Import from individual tag files in a folder structure<br>" +
-                        "<b>Structured Files:</b> Import from a folder structure with tags.json and udts.json files" +
-                        "</html>");
+                "<html>"
+                        + "<b>Single File:</b> Import from a single JSON file<br>"
+                        + "<b>Individual Files:</b> Import from individual tag files in a folder structure<br>"
+                        + "<b>Structured Files:</b> Import from a folder structure with tags.json and udts.json files"
+                        + "</html>");
 
         // Create the content panel using DialogUtilities
         JPanel contentPanel = DialogUtilities.createContentPanel();
@@ -141,11 +137,9 @@ public class TagImportDialog extends JDialog {
         contentPanel.add(formPanel, BorderLayout.CENTER);
 
         // Create button panel
-        JPanel buttonPanel = DialogUtilities.createButtonPanel(
-                this::confirmAction,
-                this::cancelAction,
-                "Import",
-                "Cancel");
+        JPanel buttonPanel =
+                DialogUtilities.createButtonPanel(
+                        this::confirmAction, this::cancelAction, "Import", "Cancel");
         contentPanel.add(buttonPanel, BorderLayout.SOUTH);
 
         setContentPane(contentPanel);
@@ -172,11 +166,9 @@ public class TagImportDialog extends JDialog {
             dialogTitle = "Select Directory";
         }
 
-        String path = DialogUtilities.browseForFile(
-                this,
-                dialogTitle,
-                fileSelectionMode,
-                filePathField.getText().trim());
+        String path =
+                DialogUtilities.browseForFile(
+                        this, dialogTitle, fileSelectionMode, filePathField.getText().trim());
 
         if (path != null) {
             filePathField.setText(path);
@@ -201,7 +193,9 @@ public class TagImportDialog extends JDialog {
 
             // Extract collision policy code
             String selectedPolicy = (String) collisionPolicyComboBox.getSelectedItem();
-            collisionPolicy = selectedPolicy.substring(selectedPolicy.indexOf("(") + 1, selectedPolicy.indexOf(")"));
+            collisionPolicy =
+                    selectedPolicy.substring(
+                            selectedPolicy.indexOf("(") + 1, selectedPolicy.indexOf(")"));
 
             dispose();
         }
@@ -213,14 +207,15 @@ public class TagImportDialog extends JDialog {
 
     private boolean validateInputs() {
         if (providerComboBox.getSelectedItem() == null) {
-            JOptionPane.showMessageDialog(this, "Please select a tag provider", "Input Error",
-                    JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(
+                    this, "Please select a tag provider", "Input Error", JOptionPane.ERROR_MESSAGE);
             return false;
         }
 
         String filePath = filePathField.getText().trim();
         if (filePath.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Please specify a file path", "Input Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(
+                    this, "Please specify a file path", "Input Error", JOptionPane.ERROR_MESSAGE);
             return false;
         }
 
@@ -228,12 +223,19 @@ public class TagImportDialog extends JDialog {
         String selectedMode = (String) exportModeComboBox.getSelectedItem();
 
         if (selectedMode.equals(ExportMode.SINGLE_FILE.getDisplayName()) && !file.isFile()) {
-            JOptionPane.showMessageDialog(this, "Selected path must be a file for Single File mode",
-                    "Input Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Selected path must be a file for Single File mode",
+                    "Input Error",
+                    JOptionPane.ERROR_MESSAGE);
             return false;
-        } else if (!selectedMode.equals(ExportMode.SINGLE_FILE.getDisplayName()) && !file.isDirectory()) {
-            JOptionPane.showMessageDialog(this, "Selected path must be a directory for " + selectedMode,
-                    "Input Error", JOptionPane.ERROR_MESSAGE);
+        } else if (!selectedMode.equals(ExportMode.SINGLE_FILE.getDisplayName())
+                && !file.isDirectory()) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Selected path must be a directory for " + selectedMode,
+                    "Input Error",
+                    JOptionPane.ERROR_MESSAGE);
             return false;
         }
 
@@ -242,7 +244,7 @@ public class TagImportDialog extends JDialog {
 
     /**
      * Gets available tag providers from the Ignition tag system.
-     * 
+     *
      * @return An array of available tag provider names
      */
     private String[] getTagProviders() {
@@ -251,7 +253,7 @@ public class TagImportDialog extends JDialog {
             TagCICDRPC rpc = new GatewayRpcClient().getRpc();
             String providersStr = rpc.getTagProviders();
             String[] providers = new Gson().fromJson(providersStr, String[].class);
-            
+
             return providers != null ? providers : new String[0];
         } catch (Exception e) {
             return new String[0];

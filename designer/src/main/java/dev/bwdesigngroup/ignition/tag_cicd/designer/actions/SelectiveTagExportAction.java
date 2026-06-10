@@ -1,16 +1,14 @@
 package dev.bwdesigngroup.ignition.tag_cicd.designer.actions;
 
-import dev.bwdesigngroup.ignition.tag_cicd.designer.dialog.SelectiveTagExportDialog;
+import static com.inductiveautomation.ignition.common.BundleUtil.i18n;
+
 import com.inductiveautomation.ignition.client.util.action.BaseAction;
 import com.inductiveautomation.ignition.designer.model.DesignerContext;
-
-import javax.swing.*;
+import dev.bwdesigngroup.ignition.tag_cicd.designer.dialog.SelectiveTagExportDialog;
 import java.awt.event.ActionEvent;
-
+import javax.swing.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import static com.inductiveautomation.ignition.common.BundleUtil.i18n;
 
 public class SelectiveTagExportAction extends BaseAction {
     private final Logger logger = LoggerFactory.getLogger(getClass());

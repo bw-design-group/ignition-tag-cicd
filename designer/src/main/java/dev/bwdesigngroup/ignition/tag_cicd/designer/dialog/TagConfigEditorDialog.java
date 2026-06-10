@@ -1,38 +1,37 @@
 package dev.bwdesigngroup.ignition.tag_cicd.designer.dialog;
 
-import dev.bwdesigngroup.ignition.tag_cicd.common.TagCICDRPC;
-import dev.bwdesigngroup.ignition.tag_cicd.common.constants.TagCICDConstants;
-import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
-import dev.bwdesigngroup.ignition.tag_cicd.common.model.UdtInstanceMode;
-import dev.bwdesigngroup.ignition.tag_cicd.designer.model.TagConfigManager;
-import dev.bwdesigngroup.ignition.tag_cicd.designer.rpc.GatewayRpcClient;
-import dev.bwdesigngroup.ignition.tag_cicd.designer.util.DialogUtilities;
+import com.inductiveautomation.ignition.common.gson.JsonArray;
 import com.inductiveautomation.ignition.common.gson.JsonElement;
 import com.inductiveautomation.ignition.common.gson.JsonObject;
+import com.inductiveautomation.ignition.common.gson.JsonParser;
 import com.inductiveautomation.ignition.common.tags.model.TagPath;
 import com.inductiveautomation.ignition.common.tags.paths.BasicTagPath;
 import com.inductiveautomation.ignition.designer.model.DesignerContext;
 import com.inductiveautomation.ignition.designer.tags.tree.selection.TagSelectionComponent;
 import com.inductiveautomation.ignition.designer.tags.tree.selection.TagSelectionTreePanel;
-
+import dev.bwdesigngroup.ignition.tag_cicd.common.TagCICDRPC;
+import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
+import dev.bwdesigngroup.ignition.tag_cicd.common.model.UdtInstanceMode;
+import dev.bwdesigngroup.ignition.tag_cicd.designer.model.TagConfigManager;
+import dev.bwdesigngroup.ignition.tag_cicd.designer.rpc.GatewayRpcClient;
+import dev.bwdesigngroup.ignition.tag_cicd.designer.util.DialogUtilities;
+import java.awt.*;
+import java.awt.event.ItemEvent;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
-import java.awt.*;
-import java.awt.event.ItemEvent;
-import java.io.File;
-import java.util.Arrays;
-import java.util.ArrayList;
-import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Dialog for editing a tag configuration with enhanced validation.
- */
+/** Dialog for editing a tag configuration with enhanced validation. */
 public class TagConfigEditorDialog extends JDialog {
-    private static final Logger logger = LoggerFactory.getLogger(TagConfigEditorDialog.class.getName());
+    private static final Logger logger =
+            LoggerFactory.getLogger(TagConfigEditorDialog.class.getName());
     private static String INSTALL_DIR_PREFIX;
 
     private final DesignerContext context;
@@ -45,6 +44,7 @@ public class TagConfigEditorDialog extends JDialog {
     private final JComboBox<String> exportModeComboBox;
     private final JComboBox<String> collisionPolicyComboBox;
     private final JCheckBox includeUdtDefinitionsCheckBox;
+    private final JCheckBox autoImportCheckBox;
     private final JComboBox<String> udtInstanceModeComboBox;
     private final JLabel selectionStatusLabel;
     private final JLabel validationWarningLabel;
@@ -55,8 +55,12 @@ public class TagConfigEditorDialog extends JDialog {
     private final TagConfigManager configManager;
     private String pendingTagPath = null;
 
-    public TagConfigEditorDialog(DesignerContext context, JsonObject config, TagConfigManager configManager) {
-        super(context.getFrame(), config == null ? "Add Configuration" : "Edit Configuration", true);
+    public TagConfigEditorDialog(
+            DesignerContext context, JsonObject config, TagConfigManager configManager) {
+        super(
+                context.getFrame(),
+                config == null ? "Add Configuration" : "Edit Configuration",
+                true);
         this.context = context;
         this.configManager = configManager;
 
@@ -83,47 +87,54 @@ public class TagConfigEditorDialog extends JDialog {
         validationWarningLabel.setVisible(false);
 
         exportProviderRootCheckBox = new JCheckBox("Export Provider Root", true);
-        exportProviderRootCheckBox.addActionListener(e -> {
-            if (exportProviderRootCheckBox.isSelected()) {
-                tagSelectionComponent.reset();
-                isRootSelection = true;
-                selectionStatusLabel.setText("Selection: Provider Root");
-                updateUdtCheckboxState();
-                validateSelection();
-            }
-        });
-        
+        exportProviderRootCheckBox.addActionListener(
+                e -> {
+                    if (exportProviderRootCheckBox.isSelected()) {
+                        tagSelectionComponent.reset();
+                        isRootSelection = true;
+                        selectionStatusLabel.setText("Selection: Provider Root");
+                        updateUdtCheckboxState();
+                        validateSelection();
+                    }
+                });
+
         JLabel exportPathLabel = new JLabel("Export Path:");
         exportPathField = new JTextField(20);
         fullPathPreviewLabel = new JLabel(INSTALL_DIR_PREFIX);
         fullPathPreviewLabel.setForeground(Color.GRAY);
 
         JLabel exportModeLabel = new JLabel("Export Mode:");
-        String[] exportModes = Arrays.stream(ExportMode.values())
-                .map(ExportMode::getDisplayName)
-                .toArray(String[]::new);
-        exportModeComboBox = new JComboBox<>(exportModes);
+        // Source the modes the gateway actually supports so version-specific modes (e.g. the 8.3
+        // native layout) only appear when they can run.
+        exportModeComboBox = new JComboBox<>(fetchExportModeDisplayNames());
 
         JLabel collisionPolicyLabel = new JLabel("Collision Policy:");
         String[] collisionPolicies = {
-                "Abort (a)", "Merge (m)", "Overwrite (o)", "Delete & Replace (d)"
+            "Abort (a)", "Merge (m)", "Overwrite (o)", "Delete & Replace (d)"
         };
         collisionPolicyComboBox = new JComboBox<>(collisionPolicies);
 
         includeUdtDefinitionsCheckBox = new JCheckBox("Include UDT Definitions");
 
+        autoImportCheckBox = new JCheckBox("Auto-import on startup", true);
+        autoImportCheckBox.setToolTipText(
+                "<html>When checked, this profile is imported when the gateway starts.<br>"
+                        + "Uncheck to let Ignition 8.3's native tag file watcher own loading and use"
+                        + " this profile only for Designer/CI-triggered export/import.</html>");
+
         JLabel udtInstanceModeLabel = new JLabel("UDT Instance Mode:");
-        String[] udtInstanceModes = Arrays.stream(UdtInstanceMode.values())
-                .map(UdtInstanceMode::getDisplayName)
-                .toArray(String[]::new);
+        String[] udtInstanceModes =
+                Arrays.stream(UdtInstanceMode.values())
+                        .map(UdtInstanceMode::getDisplayName)
+                        .toArray(String[]::new);
         udtInstanceModeComboBox = new JComboBox<>(udtInstanceModes);
         udtInstanceModeComboBox.setSelectedItem(UdtInstanceMode.ALL.getDisplayName());
         udtInstanceModeComboBox.setToolTipText(
-                "<html>" +
-                        "<b>All Members:</b> Keep all UDT instance member tags (default)<br>" +
-                        "<b>Overrides Only:</b> Only keep member tags with overrides (reduces diff noise)<br>" +
-                        "<b>No Members:</b> Strip all member tags from UDT instances" +
-                        "</html>");
+                "<html>"
+                        + "<b>All Members:</b> Keep all UDT instance member tags (default)<br>"
+                        + "<b>Overrides Only:</b> Only keep member tags with overrides (reduces diff noise)<br>"
+                        + "<b>No Members:</b> Strip all member tags from UDT instances"
+                        + "</html>");
 
         // Populate fields if editing
         if (config != null) {
@@ -136,28 +147,29 @@ public class TagConfigEditorDialog extends JDialog {
             }
             exportPathField.setText(config.get("sourcePath").getAsString());
             String exportMode = config.get("exportMode").getAsString();
-            for (int i = 0; i < ExportMode.values().length; i++) {
-                if (ExportMode.values()[i].getCode().equals(exportMode)) {
-                    exportModeComboBox.setSelectedIndex(i);
-                    break;
-                }
-            }
+            exportModeComboBox.setSelectedItem(ExportMode.fromCode(exportMode).getDisplayName());
             String collisionPolicy = config.get("collisionPolicy").getAsString();
-            int collisionIndex = switch (collisionPolicy) {
-                case "a" -> 0;
-                case "m" -> 1;
-                case "o" -> 2;
-                case "d" -> 3;
-                default -> 0;
-            };
+            int collisionIndex =
+                    switch (collisionPolicy) {
+                        case "a" -> 0;
+                        case "m" -> 1;
+                        case "o" -> 2;
+                        case "d" -> 3;
+                        default -> 0;
+                    };
             collisionPolicyComboBox.setSelectedIndex(collisionIndex);
-            boolean includeUdtDefinitions = !config.has("excludeUdtDefinitions") ||
-                    !config.get("excludeUdtDefinitions").getAsBoolean();
+            boolean includeUdtDefinitions =
+                    !config.has("excludeUdtDefinitions")
+                            || !config.get("excludeUdtDefinitions").getAsBoolean();
             includeUdtDefinitionsCheckBox.setSelected(includeUdtDefinitions);
             if (config.has("udtInstanceMode")) {
-                UdtInstanceMode mode = UdtInstanceMode.fromCode(config.get("udtInstanceMode").getAsString());
+                UdtInstanceMode mode =
+                        UdtInstanceMode.fromCode(config.get("udtInstanceMode").getAsString());
                 udtInstanceModeComboBox.setSelectedItem(mode.getDisplayName());
             }
+            boolean autoImport =
+                    !config.has("autoImport") || config.get("autoImport").getAsBoolean();
+            autoImportCheckBox.setSelected(autoImport);
         } else {
             providerComboBox.setSelectedIndex(0);
             exportModeComboBox.setSelectedItem(ExportMode.INDIVIDUAL_FILES.getDisplayName());
@@ -182,34 +194,37 @@ public class TagConfigEditorDialog extends JDialog {
 
         updateUdtCheckboxState();
 
-        providerComboBox.addItemListener(e -> {
-            if (e.getStateChange() == ItemEvent.SELECTED) {
-                updateTagSelectionComponentForProvider((String) e.getItem());
-                isRootSelection = true;
-                selectionStatusLabel.setText("Selection: Provider Root");
-                updateUdtCheckboxState();
-                validateSelection();
-            }
-        });
+        providerComboBox.addItemListener(
+                e -> {
+                    if (e.getStateChange() == ItemEvent.SELECTED) {
+                        updateTagSelectionComponentForProvider((String) e.getItem());
+                        isRootSelection = true;
+                        selectionStatusLabel.setText("Selection: Provider Root");
+                        updateUdtCheckboxState();
+                        validateSelection();
+                    }
+                });
 
         // Add listener to update full path preview
-        exportPathField.getDocument().addDocumentListener(new DocumentListener() {
-            @Override
-            public void insertUpdate(DocumentEvent e) {
-                updateFullPathPreview();
-            }
+        exportPathField
+                .getDocument()
+                .addDocumentListener(
+                        new DocumentListener() {
+                            @Override
+                            public void insertUpdate(DocumentEvent e) {
+                                updateFullPathPreview();
+                            }
 
-            @Override
-            public void removeUpdate(DocumentEvent e) {
-                updateFullPathPreview();
-            }
+                            @Override
+                            public void removeUpdate(DocumentEvent e) {
+                                updateFullPathPreview();
+                            }
 
-            @Override
-            public void changedUpdate(DocumentEvent e) {
-                updateFullPathPreview();
-            }
-        });
-        
+                            @Override
+                            public void changedUpdate(DocumentEvent e) {
+                                updateFullPathPreview();
+                            }
+                        });
 
         // Create the content panel
         JPanel contentPanel = new JPanel(new BorderLayout());
@@ -254,10 +269,10 @@ public class TagConfigEditorDialog extends JDialog {
         gbc.weighty = 1.0;
 
         JPanel tagTreePanel = new JPanel(new BorderLayout());
-        tagTreePanel.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(Color.GRAY, 1),
-            BorderFactory.createEmptyBorder(5, 5, 5, 5)
-        ));
+        tagTreePanel.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(Color.GRAY, 1),
+                        BorderFactory.createEmptyBorder(5, 5, 5, 5)));
         JPanel fixedHeightPanel = new JPanel(new BorderLayout());
         fixedHeightPanel.add((Component) tagSelectionComponent, BorderLayout.CENTER);
         fixedHeightPanel.setPreferredSize(new Dimension(400, 160));
@@ -335,15 +350,22 @@ public class TagConfigEditorDialog extends JDialog {
         gbc.weightx = 1.0;
         formPanel.add(udtInstanceModeComboBox, gbc);
 
+        // Auto-import on startup checkbox row
+        gbc.gridx = 0;
+        gbc.gridy = 11;
+        gbc.gridwidth = 2;
+        gbc.weightx = 1.0;
+        formPanel.add(autoImportCheckBox, gbc);
+
         contentPanel.add(formPanel, BorderLayout.CENTER);
 
         // Create button panel using DialogUtilities for consistent styling
-        JPanel buttonPanel = DialogUtilities.createButtonPanel(
-            this::saveConfiguration,
-            this::dispose,
-            config == null ? "Add" : "Save",
-            "Cancel"
-        );
+        JPanel buttonPanel =
+                DialogUtilities.createButtonPanel(
+                        this::saveConfiguration,
+                        this::dispose,
+                        config == null ? "Add" : "Save",
+                        "Cancel");
         buttonPanel.setBorder(new EmptyBorder(0, 15, 10, 15));
 
         contentPanel.add(buttonPanel, BorderLayout.SOUTH);
@@ -364,34 +386,62 @@ public class TagConfigEditorDialog extends JDialog {
         fullPathPreviewLabel.setText(INSTALL_DIR_PREFIX + userInput);
     }
 
+    /**
+     * Returns the export-mode display names the connected gateway supports. Falls back to every
+     * locally-known mode if the gateway can't be reached.
+     */
+    private static String[] fetchExportModeDisplayNames() {
+        try {
+            TagCICDRPC rpc = new GatewayRpcClient().getRpc();
+            JsonArray modes = new JsonParser().parse(rpc.getExportModes()).getAsJsonArray();
+            List<String> names = new ArrayList<>();
+            for (JsonElement element : modes) {
+                names.add(element.getAsJsonObject().get("name").getAsString());
+            }
+            if (!names.isEmpty()) {
+                return names.toArray(new String[0]);
+            }
+        } catch (Exception e) {
+            logger.warn("Could not fetch export modes from gateway, using local defaults", e);
+        }
+        return Arrays.stream(ExportMode.values())
+                .map(ExportMode::getDisplayName)
+                .toArray(String[]::new);
+    }
+
     private TagSelectionComponent createTagSelectionComponent(String provider) {
-        TagSelectionComponent component = TagSelectionTreePanel.simpleSingleProvider(context, provider);
+        TagSelectionComponent component =
+                TagSelectionTreePanel.simpleSingleProvider(context, provider);
         if (component instanceof JComponent) {
-            ((JComponent) component).addPropertyChangeListener("selectedNode", evt -> {
-                TagPath selectedPath = component.getSelectedTagPath();
-                if (selectedPath == null) {
-                    isRootSelection = true;
-                    selectionStatusLabel.setText("Selection: Provider Root");
-                    exportProviderRootCheckBox.setSelected(true);
-                } else {
-                    String pathString = selectedPath.toStringFull();
-                    String providerName = selectedPath.getSource();
-                    if (pathString.startsWith(providerName + "/")) {
-                        pathString = pathString.substring(providerName.length() + 1);
-                    }
-                    isRootSelection = pathString.isEmpty();
-                    if (isRootSelection) {
-                        selectionStatusLabel.setText("Selection: Provider Root");
-                        exportProviderRootCheckBox.setSelected(true);
-                    } else {
-                        selectionStatusLabel.setText("Selection: " + pathString);
-                        exportProviderRootCheckBox.setSelected(false);
-                    }
-                }
-                updateUdtCheckboxState();
-                validateSelection();
-            });
-            
+            ((JComponent) component)
+                    .addPropertyChangeListener(
+                            "selectedNode",
+                            evt -> {
+                                TagPath selectedPath = component.getSelectedTagPath();
+                                if (selectedPath == null) {
+                                    isRootSelection = true;
+                                    selectionStatusLabel.setText("Selection: Provider Root");
+                                    exportProviderRootCheckBox.setSelected(true);
+                                } else {
+                                    String pathString = selectedPath.toStringFull();
+                                    String providerName = selectedPath.getSource();
+                                    if (pathString.startsWith(providerName + "/")) {
+                                        pathString =
+                                                pathString.substring(providerName.length() + 1);
+                                    }
+                                    isRootSelection = pathString.isEmpty();
+                                    if (isRootSelection) {
+                                        selectionStatusLabel.setText("Selection: Provider Root");
+                                        exportProviderRootCheckBox.setSelected(true);
+                                    } else {
+                                        selectionStatusLabel.setText("Selection: " + pathString);
+                                        exportProviderRootCheckBox.setSelected(false);
+                                    }
+                                }
+                                updateUdtCheckboxState();
+                                validateSelection();
+                            });
+
             // Add listener to handle pasted full paths with provider
             addComboBoxListener((JComponent) component);
         }
@@ -399,51 +449,57 @@ public class TagConfigEditorDialog extends JDialog {
     }
 
     /**
-     * Recursively finds and adds listeners to JComboBox components within the tag selection component
-     * to handle pasted full tag paths with provider information.
+     * Recursively finds and adds listeners to JComboBox components within the tag selection
+     * component to handle pasted full tag paths with provider information.
      */
     private void addComboBoxListener(JComponent parent) {
         // Recursively search for JComboBox components
         findAndListenToComboBoxes(parent);
     }
-    
+
     @SuppressWarnings("unchecked")
     private void findAndListenToComboBoxes(Container container) {
         for (Component component : container.getComponents()) {
             if (component instanceof JComboBox) {
                 JComboBox<Object> comboBox = (JComboBox<Object>) component;
-                
+
                 // Add action listener to detect when user types/pastes full paths
-                comboBox.addActionListener(e -> {
-                    handleComboBoxInput(comboBox);
-                });
-                
+                comboBox.addActionListener(
+                        e -> {
+                            handleComboBoxInput(comboBox);
+                        });
+
                 // Also add a focus listener as backup
-                comboBox.addFocusListener(new java.awt.event.FocusAdapter() {
-                    @Override
-                    public void focusLost(java.awt.event.FocusEvent e) {
-                        handleComboBoxInput(comboBox);
-                    }
-                });
-                
+                comboBox.addFocusListener(
+                        new java.awt.event.FocusAdapter() {
+                            @Override
+                            public void focusLost(java.awt.event.FocusEvent e) {
+                                handleComboBoxInput(comboBox);
+                            }
+                        });
+
             } else if (component instanceof Container) {
                 findAndListenToComboBoxes((Container) component);
             }
         }
     }
-    
+
     private void handleComboBoxInput(JComboBox<Object> comboBox) {
         try {
             Object selectedItem = comboBox.getSelectedItem();
             if (selectedItem != null) {
                 String input = selectedItem.toString().trim();
-                
-                // Check if this looks like a full tag path with provider (e.g., "[individual]Production/Line1Motor")
+
+                // Check if this looks like a full tag path with provider (e.g.,
+                // "[individual]Production/Line1Motor")
                 if (input.startsWith("[") && input.contains("]")) {
-                    SwingUtilities.invokeLater(() -> {
-                        // Use our existing setTagPathOnComponent method which handles cross-provider paths
-                        setTagPathOnComponent((String) providerComboBox.getSelectedItem(), input);
-                    });
+                    SwingUtilities.invokeLater(
+                            () -> {
+                                // Use our existing setTagPathOnComponent method which handles
+                                // cross-provider paths
+                                setTagPathOnComponent(
+                                        (String) providerComboBox.getSelectedItem(), input);
+                            });
                 }
             }
         } catch (Exception ex) {
@@ -451,9 +507,7 @@ public class TagConfigEditorDialog extends JDialog {
         }
     }
 
-    /**
-     * Validates the current tag selection and shows helpful info for UDT exports.
-     */
+    /** Validates the current tag selection and shows helpful info for UDT exports. */
     private void validateSelection() {
         String infoMessage = null;
 
@@ -468,8 +522,10 @@ public class TagConfigEditorDialog extends JDialog {
 
                 // Provide helpful info for _types_ folder selections
                 if (pathString.startsWith("_types_/")) {
-                    infoMessage = "ℹ️ Exporting UDT definitions from: " + pathString
-                            + ". Make sure this folder contains the UDT definitions you want to export.";
+                    infoMessage =
+                            "ℹ️ Exporting UDT definitions from: "
+                                    + pathString
+                                    + ". Make sure this folder contains the UDT definitions you want to export.";
                     validationWarningLabel.setForeground(new Color(0, 100, 200)); // Blue for info
                 } else if (pathString.equals("_types_")) {
                     infoMessage = "ℹ️ Exporting all UDT definitions from the _types_ folder.";
@@ -479,7 +535,8 @@ public class TagConfigEditorDialog extends JDialog {
         }
 
         if (infoMessage != null) {
-            validationWarningLabel.setText("<html><div style='width: 400px;'>" + infoMessage + "</div></html>");
+            validationWarningLabel.setText(
+                    "<html><div style='width: 400px;'>" + infoMessage + "</div></html>");
             validationWarningLabel.setVisible(true);
         } else {
             validationWarningLabel.setVisible(false);
@@ -494,8 +551,8 @@ public class TagConfigEditorDialog extends JDialog {
         includeUdtDefinitionsCheckBox.setEnabled(isRootSelection);
         if (!isRootSelection) {
             includeUdtDefinitionsCheckBox.setSelected(false);
-            includeUdtDefinitionsCheckBox
-                    .setToolTipText("UDT Definitions can only be included when exporting from the provider root");
+            includeUdtDefinitionsCheckBox.setToolTipText(
+                    "UDT Definitions can only be included when exporting from the provider root");
         } else {
             includeUdtDefinitionsCheckBox.setToolTipText(null);
         }
@@ -503,27 +560,29 @@ public class TagConfigEditorDialog extends JDialog {
 
     private void setTagPathOnComponent(String provider, String pathString) {
         try {
-            // Handle fully qualified paths that already include provider (e.g., "[default]Production")
+            // Handle fully qualified paths that already include provider (e.g.,
+            // "[default]Production")
             String actualProvider = provider;
             String actualPath = pathString;
-            
+
             // Check if the path starts with a provider in brackets
             if (pathString.startsWith("[") && pathString.contains("]")) {
                 int closeBracketIndex = pathString.indexOf("]");
                 String pathProvider = pathString.substring(1, closeBracketIndex);
                 String pathAfterProvider = pathString.substring(closeBracketIndex + 1);
-                
-                // If the provider in the path matches our current provider, use the path without provider
+
+                // If the provider in the path matches our current provider, use the path without
+                // provider
                 if (pathProvider.equals(provider)) {
                     actualPath = pathAfterProvider;
                 } else {
                     // Path is for a different provider, update our provider selection
                     actualProvider = pathProvider;
                     actualPath = pathAfterProvider;
-                    
+
                     // Store the path to set after provider change
                     pendingTagPath = pathAfterProvider;
-                    
+
                     // Update provider combo box if needed
                     for (int i = 0; i < providerComboBox.getItemCount(); i++) {
                         if (providerComboBox.getItemAt(i).equals(pathProvider)) {
@@ -534,7 +593,7 @@ public class TagConfigEditorDialog extends JDialog {
                     return; // Let the provider change handler create new component and set path
                 }
             }
-            
+
             List<String> pathComponents = new ArrayList<>();
             if (!actualPath.isEmpty()) {
                 String[] parts = actualPath.split("/");
@@ -550,13 +609,12 @@ public class TagConfigEditorDialog extends JDialog {
             logger.warn("Unable to set tag path: " + pathString, e);
         }
     }
-    
 
     private void updateTagSelectionComponentForProvider(String provider) {
         // Store current selection state to potentially restore it
         String currentBaseTagPath = "";
         boolean wasRootSelection = isRootSelection;
-        
+
         if (!isRootSelection && tagSelectionComponent != null) {
             TagPath selectedPath = tagSelectionComponent.getSelectedTagPath();
             if (selectedPath != null) {
@@ -567,7 +625,7 @@ public class TagConfigEditorDialog extends JDialog {
                 }
             }
         }
-        
+
         Container parent = ((Component) tagSelectionComponent).getParent();
         if (parent != null) {
             parent.remove((Component) tagSelectionComponent);
@@ -578,7 +636,7 @@ public class TagConfigEditorDialog extends JDialog {
             parent.revalidate();
             parent.repaint();
         }
-        
+
         // Check if we have a pending tag path to set (from cross-provider path setting)
         String pathToSet = pendingTagPath;
         if (pathToSet != null) {
@@ -586,8 +644,8 @@ public class TagConfigEditorDialog extends JDialog {
         } else if (!wasRootSelection && !currentBaseTagPath.isEmpty()) {
             pathToSet = currentBaseTagPath;
         }
-        
-        // Try to restore/set the selection 
+
+        // Try to restore/set the selection
         if (pathToSet != null && !pathToSet.isEmpty()) {
             // Attempt to set the path on the new provider
             setTagPathOnComponent(provider, pathToSet);
@@ -609,7 +667,7 @@ public class TagConfigEditorDialog extends JDialog {
                 }
             }
         }
-        
+
         // Default to root selection if restoration failed or was root
         isRootSelection = true;
         selectionStatusLabel.setText("Selection: Provider Root");
@@ -641,12 +699,14 @@ public class TagConfigEditorDialog extends JDialog {
             }
 
             if (hasOverlap) {
-                int confirm = JOptionPane.showConfirmDialog(this,
-                        "Warning: This export path overlaps with another configuration.\n" +
-                                "This may cause issues during import. Continue anyway?",
-                        "Path Overlap Warning",
-                        JOptionPane.YES_NO_OPTION,
-                        JOptionPane.WARNING_MESSAGE);
+                int confirm =
+                        JOptionPane.showConfirmDialog(
+                                this,
+                                "Warning: This export path overlaps with another configuration.\n"
+                                        + "This may cause issues during import. Continue anyway?",
+                                "Path Overlap Warning",
+                                JOptionPane.YES_NO_OPTION,
+                                JOptionPane.WARNING_MESSAGE);
 
                 if (confirm != JOptionPane.YES_OPTION) {
                     return;
@@ -682,13 +742,14 @@ public class TagConfigEditorDialog extends JDialog {
             }
 
             int collisionIndex = collisionPolicyComboBox.getSelectedIndex();
-            String collisionPolicy = switch (collisionIndex) {
-                case 0 -> "a"; // Abort
-                case 1 -> "m"; // Merge
-                case 2 -> "o"; // Overwrite
-                case 3 -> "d"; // Delete and Replace
-                default -> "a";
-            };
+            String collisionPolicy =
+                    switch (collisionIndex) {
+                        case 0 -> "a"; // Abort
+                        case 1 -> "m"; // Merge
+                        case 2 -> "o"; // Overwrite
+                        case 3 -> "d"; // Delete and Replace
+                        default -> "a";
+                    };
             configObject.addProperty("collisionPolicy", collisionPolicy);
 
             if (isRootSelection && !includeUdtDefinitionsCheckBox.isSelected()) {
@@ -705,17 +766,25 @@ public class TagConfigEditorDialog extends JDialog {
                 }
             }
 
+            // Only persist autoImport when disabled; default (true) keeps configs clean and
+            // backward-compatible.
+            if (!autoImportCheckBox.isSelected()) {
+                configObject.addProperty("autoImport", false);
+            }
+
             dispose();
         }
     }
 
     private boolean validateInputs() {
         if (providerComboBox.getSelectedItem() == null) {
-            JOptionPane.showMessageDialog(this, "Please select a tag provider", "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(
+                    this, "Please select a tag provider", "Error", JOptionPane.ERROR_MESSAGE);
             return false;
         }
         if (exportPathField.getText().trim().isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Please specify an export path", "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(
+                    this, "Please specify an export path", "Error", JOptionPane.ERROR_MESSAGE);
             return false;
         }
         return true;

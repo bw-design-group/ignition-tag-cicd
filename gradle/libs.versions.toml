@@ -2,6 +2,8 @@
     ignition = "8.1.44"
     ignition-sdk = "8.3.1"
     modl-plugin = "0.5.0"
+junit = "5.10.2"
+mockito = "5.11.0"
 
 [libraries]
     # Dependencies provided by the Ignition SDK, they all reference the 'ignition' version
@@ -9,6 +11,10 @@
     ignition-gateway-api = { module = "com.inductiveautomation.ignitionsdk:gateway-api", version.ref = "ignition" }
     ignition-client-api = { module = "com.inductiveautomation.ignitionsdk:client-api", version.ref = "ignition" }
     ignition-designer-api = { module = "com.inductiveautomation.ignitionsdk:designer-api", version.ref = "ignition" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+mockito-core = { module = "org.mockito:mockito-core", version.ref = "mockito" }
+mockito-junit-jupiter = { module = "org.mockito:mockito-junit-jupiter", version.ref = "mockito" }
 
 [plugins]
     ignition-module = { id = "io.ia.sdk.modl", version.ref = "modl-plugin" }

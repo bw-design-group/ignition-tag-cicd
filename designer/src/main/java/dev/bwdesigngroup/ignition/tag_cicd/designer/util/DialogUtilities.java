@@ -1,20 +1,15 @@
 package dev.bwdesigngroup.ignition.tag_cicd.designer.util;
 
+import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.io.File;
 import javax.swing.*;
 import javax.swing.border.CompoundBorder;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
 
-import dev.bwdesigngroup.ignition.tag_cicd.designer.dialog.TagConfigManagerDialog;
-
-import java.awt.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.io.File;
-
-/**
- * Utility class for creating consistent dialog components.
- */
+/** Utility class for creating consistent dialog components. */
 public class DialogUtilities {
 
     // Colors
@@ -28,7 +23,7 @@ public class DialogUtilities {
 
     /**
      * Creates a custom header panel for dialogs.
-     * 
+     *
      * @param title The header title
      * @return A JPanel configured as a header
      */
@@ -46,15 +41,15 @@ public class DialogUtilities {
 
     /**
      * Creates a standard button panel with Confirm and Cancel buttons.
-     * 
+     *
      * @param confirmAction The action to perform on confirm
-     * @param cancelAction  The action to perform on cancel
-     * @param confirmText   The text for the confirm button
-     * @param cancelText    The text for the cancel button
+     * @param cancelAction The action to perform on cancel
+     * @param confirmText The text for the confirm button
+     * @param cancelText The text for the cancel button
      * @return A JPanel containing the buttons
      */
-    public static JPanel createButtonPanel(Runnable confirmAction, Runnable cancelAction,
-            String confirmText, String cancelText) {
+    public static JPanel createButtonPanel(
+            Runnable confirmAction, Runnable cancelAction, String confirmText, String cancelText) {
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
 
         JButton cancelButton = new JButton(cancelText);
@@ -73,7 +68,7 @@ public class DialogUtilities {
 
     /**
      * Creates a content panel with proper borders and layout.
-     * 
+     *
      * @return A JPanel configured for content
      */
     public static JPanel createContentPanel() {
@@ -84,20 +79,19 @@ public class DialogUtilities {
 
     /**
      * Creates a form panel with a grid bag layout and standard borders.
-     * 
+     *
      * @return A JPanel configured for form elements
      */
     public static JPanel createFormPanel() {
         JPanel formPanel = new JPanel(new GridBagLayout());
-        formPanel.setBorder(new CompoundBorder(
-                new EmptyBorder(5, 5, 5, 5),
-                new LineBorder(BORDER_COLOR, 1)));
+        formPanel.setBorder(
+                new CompoundBorder(new EmptyBorder(5, 5, 5, 5), new LineBorder(BORDER_COLOR, 1)));
         return formPanel;
     }
 
     /**
      * Styles a button as a primary action button.
-     * 
+     *
      * @param button The button to style
      */
     public static void stylePrimaryButton(JButton button) {
@@ -111,7 +105,7 @@ public class DialogUtilities {
 
     /**
      * Styles a button as a secondary action button.
-     * 
+     *
      * @param button The button to style
      */
     public static void styleSecondaryButton(JButton button) {
@@ -125,7 +119,7 @@ public class DialogUtilities {
 
     /**
      * Styles a label as a clickable link.
-     * 
+     *
      * @param label The label to style
      */
     public static void styleLinkLabel(JLabel label) {
@@ -133,26 +127,27 @@ public class DialogUtilities {
         label.setFont(label.getFont().deriveFont(11f));
         label.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
-        label.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseEntered(MouseEvent e) {
-                if (label.isEnabled()) {
-                    label.setText("<html><u>" + label.getText() + "</u></html>");
-                }
-            }
+        label.addMouseListener(
+                new MouseAdapter() {
+                    @Override
+                    public void mouseEntered(MouseEvent e) {
+                        if (label.isEnabled()) {
+                            label.setText("<html><u>" + label.getText() + "</u></html>");
+                        }
+                    }
 
-            @Override
-            public void mouseExited(MouseEvent e) {
-                if (label.isEnabled()) {
-                    label.setText(label.getText().replaceAll("<html><u>|</u></html>", ""));
-                }
-            }
-        });
+                    @Override
+                    public void mouseExited(MouseEvent e) {
+                        if (label.isEnabled()) {
+                            label.setText(label.getText().replaceAll("<html><u>|</u></html>", ""));
+                        }
+                    }
+                });
     }
 
     /**
      * Creates a GridBagConstraints object with common settings.
-     * 
+     *
      * @return A configured GridBagConstraints object
      */
     public static GridBagConstraints createGridBagConstraints() {
@@ -165,16 +160,18 @@ public class DialogUtilities {
 
     /**
      * Creates a file selection dialog and returns the selected file path.
-     * 
-     * @param parentComponent   The parent component for the dialog
-     * @param dialogTitle       The title for the dialog
-     * @param fileSelectionMode The file selection mode (JFileChooser.FILES_ONLY,
-     *                          etc.)
-     * @param currentPath       The current path to set (if any)
+     *
+     * @param parentComponent The parent component for the dialog
+     * @param dialogTitle The title for the dialog
+     * @param fileSelectionMode The file selection mode (JFileChooser.FILES_ONLY, etc.)
+     * @param currentPath The current path to set (if any)
      * @return The selected file path or null if canceled
      */
-    public static String browseForFile(Component parentComponent, String dialogTitle,
-            int fileSelectionMode, String currentPath) {
+    public static String browseForFile(
+            Component parentComponent,
+            String dialogTitle,
+            int fileSelectionMode,
+            String currentPath) {
         JFileChooser fileChooser = new JFileChooser();
         fileChooser.setFileSelectionMode(fileSelectionMode);
         fileChooser.setDialogTitle(dialogTitle);
@@ -198,9 +195,9 @@ public class DialogUtilities {
 
     /**
      * Centers a dialog on its owner.
-     * 
+     *
      * @param dialog The dialog to center
-     * @param owner  The owner frame
+     * @param owner The owner frame
      */
     public static void centerOnOwner(JDialog dialog, Frame owner) {
         if (owner != null) {
@@ -217,8 +214,14 @@ public class DialogUtilities {
             int y = ownerBounds.y + (ownerBounds.height - dialogSize.height) / 2;
 
             // Ensure dialog stays within screen bounds
-            x = Math.max(screenBounds.x, Math.min(x, screenBounds.x + screenBounds.width - dialogSize.width));
-            y = Math.max(screenBounds.y, Math.min(y, screenBounds.y + screenBounds.height - dialogSize.height));
+            x =
+                    Math.max(
+                            screenBounds.x,
+                            Math.min(x, screenBounds.x + screenBounds.width - dialogSize.width));
+            y =
+                    Math.max(
+                            screenBounds.y,
+                            Math.min(y, screenBounds.y + screenBounds.height - dialogSize.height));
 
             dialog.setLocation(x, y);
         }

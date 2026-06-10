@@ -54,15 +54,21 @@ Below is the JSON schema for `export-config.json`:
                 "enum": [
                     "singleFile",
                     "individualFiles",
-                    "structuredByType"
+                    "structuredByType",
+                    "native"
                 ],
-                "description": "The export mode to use for exporting and importing tags",
+                "description": "The export mode to use for exporting and importing tags. 'native' emits Ignition 8.3's file-watched resource layout and is only available on 8.3 gateways.",
                 "default": "individual"
             },
             "excludeUdtDefinitions": {
                 "type": "boolean",
                 "description": "Whether to exclude UDT definitions (_types_ folder) when exporting",
                 "default": false
+            },
+            "autoImport": {
+                "type": "boolean",
+                "description": "Whether this profile is imported when the gateway starts. Set false to let Ignition 8.3's native tag file watcher own loading and use the profile only for triggered export/import.",
+                "default": true
             },
             "skipStartupImportIfTagsExist": {
                 "type": "boolean",
@@ -128,6 +134,37 @@ Here's an example `export-config.json` that conforms to the schema and shows dif
 ]
 ```
 
+### Ignition 8.3 native layout
+
+On Ignition 8.3, two `native` profiles map a provider onto the gateway's own
+file-watched resource directories: one for the tag tree and one for the UDT
+definitions. With `autoImport` set to `false`, the gateway's native watcher
+owns loading and the module is used only for triggered export/import. This is
+the configuration seeded automatically on first startup when no
+`export-config.json` exists:
+
+```json
+[
+    {
+        "provider": "default",
+        "baseTagPath": "",
+        "sourcePath": "data/config/resources/core/ignition/tag-definition",
+        "collisionPolicy": "o",
+        "exportMode": "native",
+        "excludeUdtDefinitions": true,
+        "autoImport": false
+    },
+    {
+        "provider": "default",
+        "baseTagPath": "_types_",
+        "sourcePath": "data/config/resources/core/ignition/tag-type-definition",
+        "collisionPolicy": "o",
+        "exportMode": "native",
+        "autoImport": false
+    }
+]
+```
+
 ## Field Descriptions
 
 - **`provider`**: The name of the Ignition tag provider (e.g., `default`). Required.
@@ -142,7 +179,9 @@ Here's an example `export-config.json` that conforms to the schema and shows dif
   - `singleFile`: Export all tags to a single JSON file.
   - `individualFiles`: Export each tag to its own file.
   - `structuredByType`: Export tags into a directory structure based on type.
+  - `native`: Export in Ignition 8.3's file-watched resource layout — bare-array `tags.json` / `udts.json` plus a `unary-resource.json` sidecar per folder, rooted at `<sourcePath>/<provider>/`. Only available on Ignition 8.3 gateways; rejected on 8.1.
 - **`excludeUdtDefinitions`**: If `true`, excludes UDT definitions (`_types_` folder) from exports. Defaults to `false`.
+- **`autoImport`**: If `false`, this profile is skipped during startup import (it can still be exported/imported on demand). Defaults to `true`. Set `false` when using `native` mode so the profile coexists with Ignition 8.3's own tag file watcher instead of competing with it for loading.
 - **`skipStartupImportIfTagsExist`**: If `true`, skips importing on startup if tags already exist in the `baseTagPath`. Defaults to `false`.
 - **`udtInstanceMode`**: Controls how UDT instance member tags are handled during export:
   - `all` (default): Keeps all member tags, matching Ignition's native behavior.

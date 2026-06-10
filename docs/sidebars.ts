@@ -21,6 +21,7 @@ const sidebars: SidebarsConfig = {
         'getting-started/basic-setup',
         'getting-started/configuration-file',
         'getting-started/configuration-schema',
+        'getting-started/rest-api-authentication',
       ],
     },
     {

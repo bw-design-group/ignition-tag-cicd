@@ -1,23 +1,18 @@
 package dev.bwdesigngroup.ignition.tag_cicd.designer.dialog;
 
+import com.inductiveautomation.ignition.common.gson.Gson;
+import com.inductiveautomation.ignition.designer.model.DesignerContext;
 import dev.bwdesigngroup.ignition.tag_cicd.common.TagCICDRPC;
-import dev.bwdesigngroup.ignition.tag_cicd.common.constants.TagCICDConstants;
 import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
 import dev.bwdesigngroup.ignition.tag_cicd.common.model.UdtInstanceMode;
 import dev.bwdesigngroup.ignition.tag_cicd.designer.rpc.GatewayRpcClient;
 import dev.bwdesigngroup.ignition.tag_cicd.designer.util.DialogUtilities;
-import com.inductiveautomation.ignition.common.gson.Gson;
-import com.inductiveautomation.ignition.designer.model.DesignerContext;
-
+import java.awt.*;
+import java.util.Arrays;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import java.awt.*;
-import java.io.File;
-import java.util.Arrays;
 
-/**
- * Dialog for exporting tags.
- */
+/** Dialog for exporting tags. */
 public class TagExportDialog extends JDialog {
     private final DesignerContext context;
     private final JTextField baseTagPathField;
@@ -53,9 +48,10 @@ public class TagExportDialog extends JDialog {
         baseTagPathField = new JTextField(20);
 
         JLabel exportModeLabel = new JLabel("Export Mode:");
-        String[] exportModes = Arrays.stream(ExportMode.values())
-                .map(mode -> mode.getDisplayName())
-                .toArray(String[]::new);
+        String[] exportModes =
+                Arrays.stream(ExportMode.values())
+                        .map(mode -> mode.getDisplayName())
+                        .toArray(String[]::new);
         exportModeComboBox = new JComboBox<>(exportModes);
         exportModeComboBox.setSelectedItem(ExportMode.INDIVIDUAL_FILES.getDisplayName());
 
@@ -65,17 +61,18 @@ public class TagExportDialog extends JDialog {
         browseButton.addActionListener(e -> browsePath());
 
         JLabel udtInstanceModeLabel = new JLabel("UDT Instance Mode:");
-        String[] udtInstanceModes = Arrays.stream(UdtInstanceMode.values())
-                .map(mode -> mode.getDisplayName())
-                .toArray(String[]::new);
+        String[] udtInstanceModes =
+                Arrays.stream(UdtInstanceMode.values())
+                        .map(mode -> mode.getDisplayName())
+                        .toArray(String[]::new);
         udtInstanceModeComboBox = new JComboBox<>(udtInstanceModes);
         udtInstanceModeComboBox.setSelectedItem(UdtInstanceMode.ALL.getDisplayName());
         udtInstanceModeComboBox.setToolTipText(
-                "<html>" +
-                        "<b>All Members:</b> Keep all UDT instance member tags (default)<br>" +
-                        "<b>Overrides Only:</b> Only keep member tags with overrides<br>" +
-                        "<b>No Members:</b> Strip all member tags from UDT instances" +
-                        "</html>");
+                "<html>"
+                        + "<b>All Members:</b> Keep all UDT instance member tags (default)<br>"
+                        + "<b>Overrides Only:</b> Only keep member tags with overrides<br>"
+                        + "<b>No Members:</b> Strip all member tags from UDT instances"
+                        + "</html>");
 
         recursiveCheckBox = new JCheckBox("Recursive", true);
         deleteExistingCheckBox = new JCheckBox("Delete Existing Files", true);
@@ -83,11 +80,11 @@ public class TagExportDialog extends JDialog {
 
         // Set up export mode help tooltip
         exportModeComboBox.setToolTipText(
-                "<html>" +
-                        "<b>Single File:</b> Export all tags as a single JSON file<br>" +
-                        "<b>Individual Files:</b> Export each tag, folder, and UDT as individual files<br>" +
-                        "<b>Structured Files:</b> Export using a folder structure with tags.json and udts.json files" +
-                        "</html>");
+                "<html>"
+                        + "<b>Single File:</b> Export all tags as a single JSON file<br>"
+                        + "<b>Individual Files:</b> Export each tag, folder, and UDT as individual files<br>"
+                        + "<b>Structured Files:</b> Export using a folder structure with tags.json and udts.json files"
+                        + "</html>");
 
         // Create the content panel using DialogUtilities
         JPanel contentPanel = DialogUtilities.createContentPanel();
@@ -165,11 +162,9 @@ public class TagExportDialog extends JDialog {
         contentPanel.add(formPanel, BorderLayout.CENTER);
 
         // Create button panel
-        JPanel buttonPanel = DialogUtilities.createButtonPanel(
-                this::confirmAction,
-                this::cancelAction,
-                "Export",
-                "Cancel");
+        JPanel buttonPanel =
+                DialogUtilities.createButtonPanel(
+                        this::confirmAction, this::cancelAction, "Export", "Cancel");
         contentPanel.add(buttonPanel, BorderLayout.SOUTH);
 
         setContentPane(contentPanel);
@@ -178,11 +173,12 @@ public class TagExportDialog extends JDialog {
     }
 
     private void browsePath() {
-        String path = DialogUtilities.browseForFile(
-                this,
-                "Select File or Directory",
-                JFileChooser.FILES_AND_DIRECTORIES,
-                filePathField.getText().trim());
+        String path =
+                DialogUtilities.browseForFile(
+                        this,
+                        "Select File or Directory",
+                        JFileChooser.FILES_AND_DIRECTORIES,
+                        filePathField.getText().trim());
 
         if (path != null) {
             filePathField.setText(path);
@@ -227,14 +223,15 @@ public class TagExportDialog extends JDialog {
 
     private boolean validateInputs() {
         if (providerComboBox.getSelectedItem() == null) {
-            JOptionPane.showMessageDialog(this, "Please select a tag provider", "Input Error",
-                    JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(
+                    this, "Please select a tag provider", "Input Error", JOptionPane.ERROR_MESSAGE);
             return false;
         }
 
         String filePath = filePathField.getText().trim();
         if (filePath.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Please specify a file path", "Input Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(
+                    this, "Please specify a file path", "Input Error", JOptionPane.ERROR_MESSAGE);
             return false;
         }
 
@@ -243,7 +240,7 @@ public class TagExportDialog extends JDialog {
 
     /**
      * Gets available tag providers from the Ignition tag system.
-     * 
+     *
      * @return An array of available tag provider names
      */
     private String[] getTagProviders() {
@@ -252,7 +249,7 @@ public class TagExportDialog extends JDialog {
             TagCICDRPC rpc = new GatewayRpcClient().getRpc();
             String providersStr = rpc.getTagProviders();
             String[] providers = new Gson().fromJson(providersStr, String[].class);
-            
+
             return providers != null ? providers : new String[0];
         } catch (Exception e) {
             return new String[0];

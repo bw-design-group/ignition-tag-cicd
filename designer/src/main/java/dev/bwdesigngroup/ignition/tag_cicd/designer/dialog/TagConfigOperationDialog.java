@@ -1,21 +1,16 @@
 package dev.bwdesigngroup.ignition.tag_cicd.designer.dialog;
 
-import dev.bwdesigngroup.ignition.tag_cicd.common.TagCICDRPC;
-import dev.bwdesigngroup.ignition.tag_cicd.common.constants.TagCICDConstants;
-import dev.bwdesigngroup.ignition.tag_cicd.designer.rpc.GatewayRpcClient;
-import dev.bwdesigngroup.ignition.tag_cicd.designer.util.DialogUtilities;
+import static com.inductiveautomation.ignition.common.BundleUtil.i18n;
+
 import com.inductiveautomation.ignition.common.gson.Gson;
 import com.inductiveautomation.ignition.common.gson.JsonArray;
 import com.inductiveautomation.ignition.common.gson.JsonElement;
 import com.inductiveautomation.ignition.common.gson.JsonObject;
 import com.inductiveautomation.ignition.designer.gui.import_export.ProjectTreeRenderer;
 import com.inductiveautomation.ignition.designer.model.DesignerContext;
-
-import javax.swing.*;
-import javax.swing.border.CompoundBorder;
-import javax.swing.border.EmptyBorder;
-import javax.swing.border.LineBorder;
-import javax.swing.tree.*;
+import dev.bwdesigngroup.ignition.tag_cicd.common.TagCICDRPC;
+import dev.bwdesigngroup.ignition.tag_cicd.designer.rpc.GatewayRpcClient;
+import dev.bwdesigngroup.ignition.tag_cicd.designer.util.DialogUtilities;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -24,8 +19,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.*;
-
-import static com.inductiveautomation.ignition.common.BundleUtil.i18n;
+import javax.swing.*;
+import javax.swing.border.CompoundBorder;
+import javax.swing.border.EmptyBorder;
+import javax.swing.border.LineBorder;
+import javax.swing.tree.*;
 
 public class TagConfigOperationDialog extends JDialog {
     private final DesignerContext context;
@@ -61,65 +59,80 @@ public class TagConfigOperationDialog extends JDialog {
         configTree.setToggleClickCount(0);
 
         for (int i = 0; i < root.getChildCount(); i++) {
-            TreePath path = new TreePath(new Object[] { root, root.getChildAt(i) });
+            TreePath path = new TreePath(new Object[] {root, root.getChildAt(i)});
             configTree.expandPath(path);
         }
 
-        configTree.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mousePressed(MouseEvent e) {
-                if (!configTree.isEnabled())
-                    return;
-                int selRow = configTree.getRowForLocation(e.getX(), e.getY());
-                if (selRow != -1) {
-                    TreePath selPath = configTree.getPathForLocation(e.getX(), e.getY());
-                    DefaultMutableTreeNode node = (DefaultMutableTreeNode) selPath.getLastPathComponent();
-                    if (node.getUserObject() instanceof TagConfigNode) {
-                        TagConfigNode configNode = (TagConfigNode) node.getUserObject();
-                        configNode.setSelected(!configNode.isSelected());
-                        if (node.getChildCount() > 0) {
-                            for (int i = 0; i < node.getChildCount(); i++) {
-                                DefaultMutableTreeNode child = (DefaultMutableTreeNode) node.getChildAt(i);
-                                ((TagConfigNode) child.getUserObject()).setSelected(configNode.isSelected());
-                            }
-                        }
-                        DefaultMutableTreeNode parent = (DefaultMutableTreeNode) node.getParent();
-                        if (parent != null && parent.getUserObject() instanceof TagConfigNode) {
-                            TagConfigNode parentConfig = (TagConfigNode) parent.getUserObject();
-                            boolean allChildrenSelected = true;
-                            for (int i = 0; i < parent.getChildCount(); i++) {
-                                if (!((TagConfigNode) ((DefaultMutableTreeNode) parent.getChildAt(i)).getUserObject())
-                                        .isSelected()) {
-                                    allChildrenSelected = false;
-                                    break;
+        configTree.addMouseListener(
+                new MouseAdapter() {
+                    @Override
+                    public void mousePressed(MouseEvent e) {
+                        if (!configTree.isEnabled()) return;
+                        int selRow = configTree.getRowForLocation(e.getX(), e.getY());
+                        if (selRow != -1) {
+                            TreePath selPath = configTree.getPathForLocation(e.getX(), e.getY());
+                            DefaultMutableTreeNode node =
+                                    (DefaultMutableTreeNode) selPath.getLastPathComponent();
+                            if (node.getUserObject() instanceof TagConfigNode) {
+                                TagConfigNode configNode = (TagConfigNode) node.getUserObject();
+                                configNode.setSelected(!configNode.isSelected());
+                                if (node.getChildCount() > 0) {
+                                    for (int i = 0; i < node.getChildCount(); i++) {
+                                        DefaultMutableTreeNode child =
+                                                (DefaultMutableTreeNode) node.getChildAt(i);
+                                        ((TagConfigNode) child.getUserObject())
+                                                .setSelected(configNode.isSelected());
+                                    }
                                 }
+                                DefaultMutableTreeNode parent =
+                                        (DefaultMutableTreeNode) node.getParent();
+                                if (parent != null
+                                        && parent.getUserObject() instanceof TagConfigNode) {
+                                    TagConfigNode parentConfig =
+                                            (TagConfigNode) parent.getUserObject();
+                                    boolean allChildrenSelected = true;
+                                    for (int i = 0; i < parent.getChildCount(); i++) {
+                                        if (!((TagConfigNode)
+                                                        ((DefaultMutableTreeNode)
+                                                                        parent.getChildAt(i))
+                                                                .getUserObject())
+                                                .isSelected()) {
+                                            allChildrenSelected = false;
+                                            break;
+                                        }
+                                    }
+                                    parentConfig.setSelected(allChildrenSelected);
+                                }
+                                configTree.repaint();
                             }
-                            parentConfig.setSelected(allChildrenSelected);
                         }
-                        configTree.repaint();
                     }
-                }
-            }
-        });
+                });
 
         configTree.setToolTipText("");
-        configTree.addMouseMotionListener(new MouseAdapter() {
-            @Override
-            public void mouseMoved(MouseEvent e) {
-                TreePath path = configTree.getPathForLocation(e.getX(), e.getY());
-                if (path != null) {
-                    DefaultMutableTreeNode node = (DefaultMutableTreeNode) path.getLastPathComponent();
-                    if (nodeToConfigMap.containsKey(node)) {
-                        configTree.setToolTipText(
-                                "Source Path: " + nodeToConfigMap.get(node).get("sourcePath").getAsString());
-                    } else {
-                        configTree.setToolTipText(null);
+        configTree.addMouseMotionListener(
+                new MouseAdapter() {
+                    @Override
+                    public void mouseMoved(MouseEvent e) {
+                        TreePath path = configTree.getPathForLocation(e.getX(), e.getY());
+                        if (path != null) {
+                            DefaultMutableTreeNode node =
+                                    (DefaultMutableTreeNode) path.getLastPathComponent();
+                            if (nodeToConfigMap.containsKey(node)) {
+                                configTree.setToolTipText(
+                                        "Source Path: "
+                                                + nodeToConfigMap
+                                                        .get(node)
+                                                        .get("sourcePath")
+                                                        .getAsString());
+                            } else {
+                                configTree.setToolTipText(null);
+                            }
+                        } else {
+                            configTree.setToolTipText(null);
+                        }
                     }
-                } else {
-                    configTree.setToolTipText(null);
-                }
-            }
-        });
+                });
 
         initComponents();
         centerOnOwner(context.getFrame());
@@ -131,8 +144,11 @@ public class TagConfigOperationDialog extends JDialog {
             String configJson = rpc.getTagConfig();
             return gson.fromJson(configJson, JsonArray.class);
         } catch (Exception e) {
-            JOptionPane.showMessageDialog(context.getFrame(), "Failed to fetch tag configurations: " + e.getMessage(),
-                    "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(
+                    context.getFrame(),
+                    "Failed to fetch tag configurations: " + e.getMessage(),
+                    "Error",
+                    JOptionPane.ERROR_MESSAGE);
             return new JsonArray();
         }
     }
@@ -144,12 +160,17 @@ public class TagConfigOperationDialog extends JDialog {
             String provider = config.get("provider").getAsString();
             String baseTagPath = config.get("baseTagPath").getAsString();
 
-            DefaultMutableTreeNode providerNode = providerNodes.computeIfAbsent(provider, k -> {
-                TagConfigNode providerConfigNode = new TagConfigNode(provider, true);
-                DefaultMutableTreeNode newNode = new DefaultMutableTreeNode(providerConfigNode);
-                root.add(newNode);
-                return newNode;
-            });
+            DefaultMutableTreeNode providerNode =
+                    providerNodes.computeIfAbsent(
+                            provider,
+                            k -> {
+                                TagConfigNode providerConfigNode =
+                                        new TagConfigNode(provider, true);
+                                DefaultMutableTreeNode newNode =
+                                        new DefaultMutableTreeNode(providerConfigNode);
+                                root.add(newNode);
+                                return newNode;
+                            });
 
             String displayText = baseTagPath.isEmpty() ? "[Provider Root]" : baseTagPath;
             TagConfigNode configNode = new TagConfigNode(displayText, false);
@@ -163,7 +184,9 @@ public class TagConfigOperationDialog extends JDialog {
             TagConfigNode providerConfigNode = (TagConfigNode) providerNode.getUserObject();
             providerConfigNode.setSelected(true);
             for (int j = 0; j < providerNode.getChildCount(); j++) {
-                ((TagConfigNode) ((DefaultMutableTreeNode) providerNode.getChildAt(j)).getUserObject())
+                ((TagConfigNode)
+                                ((DefaultMutableTreeNode) providerNode.getChildAt(j))
+                                        .getUserObject())
                         .setSelected(true);
             }
         }
@@ -182,7 +205,9 @@ public class TagConfigOperationDialog extends JDialog {
 
         JScrollPane scrollPane = new JScrollPane(configTree);
         scrollPane.setBorder(
-                new CompoundBorder(new EmptyBorder(5, 15, 5, 15), new LineBorder(new Color(200, 200, 200), 1)));
+                new CompoundBorder(
+                        new EmptyBorder(5, 15, 5, 15),
+                        new LineBorder(new Color(200, 200, 200), 1)));
         scrollPane.setPreferredSize(new Dimension(350, 150));
         add(scrollPane, BorderLayout.CENTER);
 
@@ -194,27 +219,29 @@ public class TagConfigOperationDialog extends JDialog {
 
         selectAllLabel = new JLabel("Select All");
         styleLinkLabel(selectAllLabel);
-        selectAllLabel.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                if (selectAllLabel.isEnabled()) {
-                    setAllSelected(true);
-                    configTree.repaint();
-                }
-            }
-        });
+        selectAllLabel.addMouseListener(
+                new MouseAdapter() {
+                    @Override
+                    public void mouseClicked(MouseEvent e) {
+                        if (selectAllLabel.isEnabled()) {
+                            setAllSelected(true);
+                            configTree.repaint();
+                        }
+                    }
+                });
 
         selectNoneLabel = new JLabel("None");
         styleLinkLabel(selectNoneLabel);
-        selectNoneLabel.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                if (selectNoneLabel.isEnabled()) {
-                    setAllSelected(false);
-                    configTree.repaint();
-                }
-            }
-        });
+        selectNoneLabel.addMouseListener(
+                new MouseAdapter() {
+                    @Override
+                    public void mouseClicked(MouseEvent e) {
+                        if (selectNoneLabel.isEnabled()) {
+                            setAllSelected(false);
+                            configTree.repaint();
+                        }
+                    }
+                });
 
         selectionPanel.add(selectAllLabel);
         selectionPanel.add(selectNoneLabel);
@@ -245,9 +272,11 @@ public class TagConfigOperationDialog extends JDialog {
         confirmed = true;
         selectedConfigs.clear();
         for (int i = 0; i < treeModel.getChildCount(treeModel.getRoot()); i++) {
-            DefaultMutableTreeNode providerNode = (DefaultMutableTreeNode) treeModel.getChild(treeModel.getRoot(), i);
+            DefaultMutableTreeNode providerNode =
+                    (DefaultMutableTreeNode) treeModel.getChild(treeModel.getRoot(), i);
             for (int j = 0; j < providerNode.getChildCount(); j++) {
-                DefaultMutableTreeNode tagNode = (DefaultMutableTreeNode) providerNode.getChildAt(j);
+                DefaultMutableTreeNode tagNode =
+                        (DefaultMutableTreeNode) providerNode.getChildAt(j);
                 TagConfigNode configNode = (TagConfigNode) tagNode.getUserObject();
                 if (configNode.isSelected()) {
                     selectedConfigs.add(nodeToConfigMap.get(tagNode));
@@ -256,8 +285,10 @@ public class TagConfigOperationDialog extends JDialog {
         }
 
         if (selectedConfigs.isEmpty()) {
-            JOptionPane.showMessageDialog(context.getFrame(),
-                    "No configurations selected for " + operationType.toLowerCase() + ".", "No Selection",
+            JOptionPane.showMessageDialog(
+                    context.getFrame(),
+                    "No configurations selected for " + operationType.toLowerCase() + ".",
+                    "No Selection",
                     JOptionPane.WARNING_MESSAGE);
             return;
         }
@@ -278,133 +309,180 @@ public class TagConfigOperationDialog extends JDialog {
     }
 
     private void startExport() {
-        SwingWorker<Void, Void> exportWorker = new SwingWorker<Void, Void>() {
-            private JsonObject exportResults = new JsonObject();
+        SwingWorker<Void, Void> exportWorker =
+                new SwingWorker<Void, Void>() {
+                    private JsonObject exportResults = new JsonObject();
 
-            @Override
-            protected Void doInBackground() {
-                ExecutorService executor = Executors.newSingleThreadExecutor();
-                try {
-                    TagCICDRPC rpc = new GatewayRpcClient().getRpc();
-                    for (JsonObject config : selectedConfigs) {
-                        String filePath = config.get("sourcePath").getAsString();
-                        String provider = config.get("provider").getAsString();
-                        String baseTagPath = config.get("baseTagPath").getAsString();
-                        String exportMode = config.get("exportMode").getAsString();
-                        boolean excludeUdtDefinitions = config.has("excludeUdtDefinitions")
-                                ? config.get("excludeUdtDefinitions").getAsBoolean()
-                                : false;
-                        String udtInstanceMode = config.has("udtInstanceMode")
-                                ? config.get("udtInstanceMode").getAsString()
-                                : "all";
-
-                        Callable<String> exportTask = () -> rpc.exportTags(provider, baseTagPath, filePath, true, false,
-                                exportMode, true, excludeUdtDefinitions, udtInstanceMode);
-                        Future<String> future = executor.submit(exportTask);
-
-                        String result;
+                    @Override
+                    protected Void doInBackground() {
+                        ExecutorService executor = Executors.newSingleThreadExecutor();
                         try {
-                            result = future.get(RPC_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-                        } catch (TimeoutException te) {
-                            exportResults.addProperty(filePath,
-                                    "Failed: Timeout after " + RPC_TIMEOUT_SECONDS + " seconds");
-                            continue;
-                        }
-                        JsonObject exportResult = gson.fromJson(result, JsonObject.class);
-                        exportResults.addProperty(filePath,
-                                exportResult.get("success").getAsBoolean()
-                                        ? "Exported successfully"
-                                        : "Failed: " + exportResult.get("error").getAsString());
-                    }
-                } catch (Exception ex) {
-                    for (JsonObject config : selectedConfigs) {
-                        exportResults.addProperty(config.get("sourcePath").getAsString(), "Failed: " + ex.getMessage());
-                    }
-                } finally {
-                    executor.shutdown();
-                }
-                return null;
-            }
+                            TagCICDRPC rpc = new GatewayRpcClient().getRpc();
+                            for (JsonObject config : selectedConfigs) {
+                                String filePath = config.get("sourcePath").getAsString();
+                                String provider = config.get("provider").getAsString();
+                                String baseTagPath = config.get("baseTagPath").getAsString();
+                                String exportMode = config.get("exportMode").getAsString();
+                                boolean excludeUdtDefinitions =
+                                        config.has("excludeUdtDefinitions")
+                                                ? config.get("excludeUdtDefinitions").getAsBoolean()
+                                                : false;
+                                String udtInstanceMode =
+                                        config.has("udtInstanceMode")
+                                                ? config.get("udtInstanceMode").getAsString()
+                                                : "all";
 
-            @Override
-            protected void done() {
-                try {
-                    get();
-                    updateStatus(exportResults);
-                } catch (Exception ex) {
-                    JOptionPane.showMessageDialog(context.getFrame(), "Export error: " + ex.getMessage(),
-                            "Export Error", JOptionPane.ERROR_MESSAGE);
-                } finally {
-                    setVisible(false);
-                }
-            }
-        };
+                                Callable<String> exportTask =
+                                        () ->
+                                                rpc.exportTags(
+                                                        provider,
+                                                        baseTagPath,
+                                                        filePath,
+                                                        true,
+                                                        false,
+                                                        exportMode,
+                                                        true,
+                                                        excludeUdtDefinitions,
+                                                        udtInstanceMode);
+                                Future<String> future = executor.submit(exportTask);
+
+                                String result;
+                                try {
+                                    result = future.get(RPC_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+                                } catch (TimeoutException te) {
+                                    exportResults.addProperty(
+                                            filePath,
+                                            "Failed: Timeout after "
+                                                    + RPC_TIMEOUT_SECONDS
+                                                    + " seconds");
+                                    continue;
+                                }
+                                JsonObject exportResult = gson.fromJson(result, JsonObject.class);
+                                exportResults.addProperty(
+                                        filePath,
+                                        exportResult.get("success").getAsBoolean()
+                                                ? "Exported successfully"
+                                                : "Failed: "
+                                                        + exportResult.get("error").getAsString());
+                            }
+                        } catch (Exception ex) {
+                            for (JsonObject config : selectedConfigs) {
+                                exportResults.addProperty(
+                                        config.get("sourcePath").getAsString(),
+                                        "Failed: " + ex.getMessage());
+                            }
+                        } finally {
+                            executor.shutdown();
+                        }
+                        return null;
+                    }
+
+                    @Override
+                    protected void done() {
+                        try {
+                            get();
+                            updateStatus(exportResults);
+                        } catch (Exception ex) {
+                            JOptionPane.showMessageDialog(
+                                    context.getFrame(),
+                                    "Export error: " + ex.getMessage(),
+                                    "Export Error",
+                                    JOptionPane.ERROR_MESSAGE);
+                        } finally {
+                            setVisible(false);
+                        }
+                    }
+                };
         exportWorker.execute();
     }
 
     private void startImport() {
-        SwingWorker<Void, Void> importWorker = new SwingWorker<Void, Void>() {
-            private JsonObject importResults = new JsonObject();
+        SwingWorker<Void, Void> importWorker =
+                new SwingWorker<Void, Void>() {
+                    private JsonObject importResults = new JsonObject();
 
-            @Override
-            protected Void doInBackground() {
-                ExecutorService executor = Executors.newSingleThreadExecutor();
-                try {
-                    TagCICDRPC rpc = new GatewayRpcClient().getRpc();
-                    for (JsonObject config : selectedConfigs) {
-                        String filePath = config.get("sourcePath").getAsString();
-                        String provider = config.get("provider").getAsString();
-                        String baseTagPath = config.get("baseTagPath").getAsString();
-                        String collisionPolicy = config.get("collisionPolicy").getAsString();
-                        String exportMode = config.get("exportMode").getAsString();
-
-                        Callable<String> importTask = () -> rpc.importTags(provider, baseTagPath, filePath,
-                                collisionPolicy, exportMode);
-                        Future<String> future = executor.submit(importTask);
-
-                        String result;
+                    @Override
+                    protected Void doInBackground() {
+                        ExecutorService executor = Executors.newSingleThreadExecutor();
                         try {
-                            result = future.get(RPC_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-                        } catch (TimeoutException te) {
-                            importResults.addProperty(filePath,
-                                    "Failed: Timeout after " + RPC_TIMEOUT_SECONDS + " seconds");
-                            continue;
-                        }
-                        JsonObject importResult = gson.fromJson(result, JsonObject.class);
-                        if (importResult.get("success").getAsBoolean()) {
-                            JsonObject details = importResult.getAsJsonObject("details");
-                            int created = details.has("created_tags") ? details.getAsJsonObject("created_tags").size()
-                                    : 0;
-                            int deleted = details.has("deleted_tags") ? details.getAsJsonObject("deleted_tags").size()
-                                    : 0;
-                            importResults.addProperty(filePath, "Created: " + created + ", Deleted: " + deleted);
-                        } else {
-                            importResults.addProperty(filePath, "Failed: " + importResult.get("error").getAsString());
-                        }
-                    }
-                } catch (Exception ex) {
-                    for (JsonObject config : selectedConfigs) {
-                        importResults.addProperty(config.get("sourcePath").getAsString(), "Failed: " + ex.getMessage());
-                    }
-                } finally {
-                    executor.shutdown();
-                }
-                return null;
-            }
+                            TagCICDRPC rpc = new GatewayRpcClient().getRpc();
+                            for (JsonObject config : selectedConfigs) {
+                                String filePath = config.get("sourcePath").getAsString();
+                                String provider = config.get("provider").getAsString();
+                                String baseTagPath = config.get("baseTagPath").getAsString();
+                                String collisionPolicy =
+                                        config.get("collisionPolicy").getAsString();
+                                String exportMode = config.get("exportMode").getAsString();
 
-            @Override
-            protected void done() {
-                try {
-                    get();
-                    updateStatus(importResults);
-                } catch (Exception ex) {
-                    JOptionPane.showMessageDialog(context.getFrame(), "Import error: " + ex.getMessage(),
-                            "Import Error", JOptionPane.ERROR_MESSAGE);
-                } finally {
-                    setVisible(false);
-                }
-            }
-        };
+                                Callable<String> importTask =
+                                        () ->
+                                                rpc.importTags(
+                                                        provider,
+                                                        baseTagPath,
+                                                        filePath,
+                                                        collisionPolicy,
+                                                        exportMode);
+                                Future<String> future = executor.submit(importTask);
+
+                                String result;
+                                try {
+                                    result = future.get(RPC_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+                                } catch (TimeoutException te) {
+                                    importResults.addProperty(
+                                            filePath,
+                                            "Failed: Timeout after "
+                                                    + RPC_TIMEOUT_SECONDS
+                                                    + " seconds");
+                                    continue;
+                                }
+                                JsonObject importResult = gson.fromJson(result, JsonObject.class);
+                                if (importResult.get("success").getAsBoolean()) {
+                                    JsonObject details = importResult.getAsJsonObject("details");
+                                    int created =
+                                            details.has("created_tags")
+                                                    ? details.getAsJsonObject("created_tags").size()
+                                                    : 0;
+                                    int deleted =
+                                            details.has("deleted_tags")
+                                                    ? details.getAsJsonObject("deleted_tags").size()
+                                                    : 0;
+                                    importResults.addProperty(
+                                            filePath,
+                                            "Created: " + created + ", Deleted: " + deleted);
+                                } else {
+                                    importResults.addProperty(
+                                            filePath,
+                                            "Failed: " + importResult.get("error").getAsString());
+                                }
+                            }
+                        } catch (Exception ex) {
+                            for (JsonObject config : selectedConfigs) {
+                                importResults.addProperty(
+                                        config.get("sourcePath").getAsString(),
+                                        "Failed: " + ex.getMessage());
+                            }
+                        } finally {
+                            executor.shutdown();
+                        }
+                        return null;
+                    }
+
+                    @Override
+                    protected void done() {
+                        try {
+                            get();
+                            updateStatus(importResults);
+                        } catch (Exception ex) {
+                            JOptionPane.showMessageDialog(
+                                    context.getFrame(),
+                                    "Import error: " + ex.getMessage(),
+                                    "Import Error",
+                                    JOptionPane.ERROR_MESSAGE);
+                        } finally {
+                            setVisible(false);
+                        }
+                    }
+                };
         importWorker.execute();
     }
 
@@ -412,28 +490,32 @@ public class TagConfigOperationDialog extends JDialog {
         label.setForeground(new Color(0, 102, 204));
         label.setFont(label.getFont().deriveFont(11f));
         label.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        label.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseEntered(MouseEvent e) {
-                if (label.isEnabled())
-                    label.setText("<html><u>" + label.getText() + "</u></html>");
-            }
+        label.addMouseListener(
+                new MouseAdapter() {
+                    @Override
+                    public void mouseEntered(MouseEvent e) {
+                        if (label.isEnabled())
+                            label.setText("<html><u>" + label.getText() + "</u></html>");
+                    }
 
-            @Override
-            public void mouseExited(MouseEvent e) {
-                if (label.isEnabled())
-                    label.setText(label.getText().replaceAll("<html><u>|</u></html>", ""));
-            }
-        });
+                    @Override
+                    public void mouseExited(MouseEvent e) {
+                        if (label.isEnabled())
+                            label.setText(label.getText().replaceAll("<html><u>|</u></html>", ""));
+                    }
+                });
     }
 
     private void setAllSelected(boolean selected) {
         for (int i = 0; i < treeModel.getChildCount(treeModel.getRoot()); i++) {
-            DefaultMutableTreeNode providerNode = (DefaultMutableTreeNode) treeModel.getChild(treeModel.getRoot(), i);
+            DefaultMutableTreeNode providerNode =
+                    (DefaultMutableTreeNode) treeModel.getChild(treeModel.getRoot(), i);
             TagConfigNode providerConfigNode = (TagConfigNode) providerNode.getUserObject();
             providerConfigNode.setSelected(selected);
             for (int j = 0; j < providerNode.getChildCount(); j++) {
-                ((TagConfigNode) ((DefaultMutableTreeNode) providerNode.getChildAt(j)).getUserObject())
+                ((TagConfigNode)
+                                ((DefaultMutableTreeNode) providerNode.getChildAt(j))
+                                        .getUserObject())
                         .setSelected(selected);
             }
         }
@@ -447,8 +529,14 @@ public class TagConfigOperationDialog extends JDialog {
             Dimension dialogSize = getSize();
             int x = ownerBounds.x + (ownerBounds.width - dialogSize.width) / 2;
             int y = ownerBounds.y + (ownerBounds.height - dialogSize.height) / 2;
-            x = Math.max(screenBounds.x, Math.min(x, screenBounds.x + screenBounds.width - dialogSize.width));
-            y = Math.max(screenBounds.y, Math.min(y, screenBounds.y + screenBounds.height - dialogSize.height));
+            x =
+                    Math.max(
+                            screenBounds.x,
+                            Math.min(x, screenBounds.x + screenBounds.width - dialogSize.width));
+            y =
+                    Math.max(
+                            screenBounds.y,
+                            Math.min(y, screenBounds.y + screenBounds.height - dialogSize.height));
             setLocation(x, y);
         }
     }
@@ -456,9 +544,11 @@ public class TagConfigOperationDialog extends JDialog {
     private void updateStatus(JsonObject results) {
         statusLabel.setText("");
         for (int i = 0; i < treeModel.getChildCount(treeModel.getRoot()); i++) {
-            DefaultMutableTreeNode providerNode = (DefaultMutableTreeNode) treeModel.getChild(treeModel.getRoot(), i);
+            DefaultMutableTreeNode providerNode =
+                    (DefaultMutableTreeNode) treeModel.getChild(treeModel.getRoot(), i);
             for (int j = 0; j < providerNode.getChildCount(); j++) {
-                DefaultMutableTreeNode tagNode = (DefaultMutableTreeNode) providerNode.getChildAt(j);
+                DefaultMutableTreeNode tagNode =
+                        (DefaultMutableTreeNode) providerNode.getChildAt(j);
                 String sourcePath = nodeToConfigMap.get(tagNode).get("sourcePath").getAsString();
                 if (results.has(sourcePath)) {
                     String status = results.get(sourcePath).getAsString();
@@ -537,13 +627,20 @@ public class TagConfigOperationDialog extends JDialog {
         }
 
         @Override
-        public Component getTreeCellRendererComponent(JTree tree, Object value, boolean sel, boolean expanded,
-                boolean leaf, int row, boolean hasFocus) {
+        public Component getTreeCellRendererComponent(
+                JTree tree,
+                Object value,
+                boolean sel,
+                boolean expanded,
+                boolean leaf,
+                int row,
+                boolean hasFocus) {
             DefaultMutableTreeNode node = (DefaultMutableTreeNode) value;
             Object userObject = node.getUserObject();
 
             if (!(userObject instanceof TagConfigNode)) {
-                return super.getTreeCellRendererComponent(tree, value, sel, expanded, leaf, row, hasFocus);
+                return super.getTreeCellRendererComponent(
+                        tree, value, sel, expanded, leaf, row, hasFocus);
             }
 
             TagConfigNode configNode = (TagConfigNode) userObject;
@@ -556,8 +653,10 @@ public class TagConfigOperationDialog extends JDialog {
             checkBox.setEnabled(tree.isEnabled());
             panel.add(checkBox);
 
-            JLabel label = (JLabel) projectRenderer.getTreeCellRendererComponent(tree, value, sel, expanded, leaf, row,
-                    hasFocus);
+            JLabel label =
+                    (JLabel)
+                            projectRenderer.getTreeCellRendererComponent(
+                                    tree, value, sel, expanded, leaf, row, hasFocus);
             label.setText(configNode.toString());
             label.setForeground(configNode.getStatusColor());
             panel.add(label);

@@ -1,22 +1,22 @@
 package dev.bwdesigngroup.ignition.tag_cicd.gateway.util;
 
-import jakarta.servlet.http.HttpServletResponse;
-
 import com.inductiveautomation.ignition.common.gson.JsonObject;
-
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 
 public class WebUtilities {
 
-    public static JsonObject getBadRequestError(HttpServletResponse httpServletResponse, String message) {
+    public static JsonObject getBadRequestError(
+            HttpServletResponse httpServletResponse, String message) {
         httpServletResponse.setStatus(400);
         JsonObject json = new JsonObject();
         json.addProperty("error", message);
         return json;
     }
 
-    public static JsonObject getInternalServerErrorResponse(HttpServletResponse httpServletResponse, Exception e) {
+    public static JsonObject getInternalServerErrorResponse(
+            HttpServletResponse httpServletResponse, Exception e) {
         httpServletResponse.setStatus(500);
         JsonObject json = new JsonObject();
         json.addProperty("error", e.getMessage());

@@ -1,32 +1,31 @@
 package dev.bwdesigngroup.ignition.tag_cicd.common.strategy;
 
-import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
-import dev.bwdesigngroup.ignition.tag_cicd.common.model.UdtInstanceMode;
 import com.inductiveautomation.ignition.common.gson.JsonObject;
 import com.inductiveautomation.ignition.gateway.tags.model.GatewayTagManager;
-
+import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
+import dev.bwdesigngroup.ignition.tag_cicd.common.model.UdtInstanceMode;
 import java.io.IOException;
 
 /**
- * Interface for tag export/import strategies.
- * Each implementation provides a specific way to export and import tags.
- * 
+ * Interface for tag export/import strategies. Each implementation provides a specific way to export
+ * and import tags.
+ *
  * @author Keith Gamble
  */
 public interface TagExportImportStrategy {
 
     /**
      * Export tags to disk.
-     * 
-     * @param tagManager            The GatewayTagManager instance
-     * @param provider              The tag provider name
-     * @param baseTagPath           The base tag path to export from
-     * @param recursive             Whether to export tags recursively
-     * @param localPropsOnly        Whether to export only local properties
-     * @param filePath              The target file or directory path
-     * @param deleteExisting        Whether to delete existing files before export
+     *
+     * @param tagManager The GatewayTagManager instance
+     * @param provider The tag provider name
+     * @param baseTagPath The base tag path to export from
+     * @param recursive Whether to export tags recursively
+     * @param localPropsOnly Whether to export only local properties
+     * @param filePath The target file or directory path
+     * @param deleteExisting Whether to delete existing files before export
      * @param excludeUdtDefinitions Whether to exclude UDT definitions
-     * @param udtInstanceMode       How to handle UDT instance member tags
+     * @param udtInstanceMode How to handle UDT instance member tags
      * @throws IOException If an error occurs during export
      */
     void exportTagsToDisk(
@@ -38,15 +37,16 @@ public interface TagExportImportStrategy {
             String filePath,
             boolean deleteExisting,
             boolean excludeUdtDefinitions,
-            UdtInstanceMode udtInstanceMode) throws IOException;
+            UdtInstanceMode udtInstanceMode)
+            throws IOException;
 
     /**
      * Import tags from a source file or directory.
-     * 
-     * @param tagManager      The GatewayTagManager instance
-     * @param provider        The target tag provider
-     * @param baseTagPath     The base tag path to import to
-     * @param sourcePath      The source file or directory path
+     *
+     * @param tagManager The GatewayTagManager instance
+     * @param provider The target tag provider
+     * @param baseTagPath The base tag path to import to
+     * @param sourcePath The source file or directory path
      * @param collisionPolicy The collision policy to use
      * @return A JsonObject containing information about the imported tags
      * @throws IOException If an error occurs during import
@@ -56,11 +56,12 @@ public interface TagExportImportStrategy {
             String provider,
             String baseTagPath,
             String sourcePath,
-            String collisionPolicy) throws IOException;
+            String collisionPolicy)
+            throws IOException;
 
     /**
      * Get the export mode associated with this strategy.
-     * 
+     *
      * @return The export mode
      */
     ExportMode getExportMode();

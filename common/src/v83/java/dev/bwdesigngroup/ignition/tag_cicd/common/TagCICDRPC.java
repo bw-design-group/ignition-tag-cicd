@@ -7,30 +7,48 @@ import com.inductiveautomation.ignition.common.rpc.proto.ProtoRpcSerializer;
 @RpcInterface(packageId = "dev.bwdesigngroup.ignition.tag_cicd")
 public interface TagCICDRPC {
 
-        RpcSerializer SERIALIZER = ProtoRpcSerializer.newBuilder().build();
+    RpcSerializer SERIALIZER = ProtoRpcSerializer.newBuilder().build();
 
-        String exportTags(String provider, String baseTagPath, String filePath, boolean recursive,
-                        boolean localPropsOnly, String exportMode, boolean deleteExisting,
-                        boolean excludeUdtDefinitions, String udtInstanceMode);
+    String exportTags(
+            String provider,
+            String baseTagPath,
+            String filePath,
+            boolean recursive,
+            boolean localPropsOnly,
+            String exportMode,
+            boolean deleteExisting,
+            boolean excludeUdtDefinitions,
+            String udtInstanceMode);
 
-        String importTags(String provider, String baseTagPath, String sourcePath, String collisionPolicy,
-                        String exportMode);
+    String importTags(
+            String provider,
+            String baseTagPath,
+            String sourcePath,
+            String collisionPolicy,
+            String exportMode);
 
-        String exportTagsFromConfig();
+    String exportTagsFromConfig();
 
-        String importTagsFromConfig();
+    String importTagsFromConfig();
 
-        String getTagConfig();
+    String getTagConfig();
 
-        String getExportModes();
+    String getExportModes();
 
-        String getTagProviders();
+    String getTagProviders();
 
-        String saveTagConfig(String configJson);
+    String saveTagConfig(String configJson);
 
-        String getInstallDirectory();
+    String getInstallDirectory();
 
-        String exportTagsToJson(String provider, String baseTagPath, boolean recursive, boolean localPropsOnly);
+    String exportTagsToJson(
+            String provider, String baseTagPath, boolean recursive, boolean localPropsOnly);
 
-        String performSelectiveExport(String provider, String baseTagPath, String targetFilePath, String exportMode, boolean excludeUdtDefinitions, String configBaseTagPath);
+    String performSelectiveExport(
+            String provider,
+            String baseTagPath,
+            String targetFilePath,
+            String exportMode,
+            boolean excludeUdtDefinitions,
+            String configBaseTagPath);
 }

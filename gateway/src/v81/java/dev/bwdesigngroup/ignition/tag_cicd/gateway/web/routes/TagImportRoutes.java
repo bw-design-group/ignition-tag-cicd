@@ -3,25 +3,22 @@ package dev.bwdesigngroup.ignition.tag_cicd.gateway.web.routes;
 import static com.inductiveautomation.ignition.gateway.dataroutes.HttpMethod.POST;
 import static com.inductiveautomation.ignition.gateway.dataroutes.RouteGroup.TYPE_JSON;
 
-import javax.servlet.http.HttpServletResponse;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
-import dev.bwdesigngroup.ignition.tag_cicd.common.util.FileUtilities;
-import dev.bwdesigngroup.ignition.tag_cicd.common.util.TagConfigUtilities;
-import dev.bwdesigngroup.ignition.tag_cicd.common.util.TagImportUtilities;
-import dev.bwdesigngroup.ignition.tag_cicd.gateway.util.WebUtilities;
 import com.inductiveautomation.ignition.common.gson.JsonObject;
 import com.inductiveautomation.ignition.common.tags.TagUtilities;
 import com.inductiveautomation.ignition.gateway.dataroutes.RequestContext;
 import com.inductiveautomation.ignition.gateway.dataroutes.RouteGroup;
 import com.inductiveautomation.ignition.gateway.model.GatewayContext;
 import com.inductiveautomation.ignition.gateway.tags.model.GatewayTagManager;
-
+import dev.bwdesigngroup.ignition.tag_cicd.common.model.ExportMode;
+import dev.bwdesigngroup.ignition.tag_cicd.common.util.FileUtilities;
+import dev.bwdesigngroup.ignition.tag_cicd.common.util.TagConfigUtilities;
+import dev.bwdesigngroup.ignition.tag_cicd.common.util.TagImportUtilities;
+import dev.bwdesigngroup.ignition.tag_cicd.gateway.util.WebUtilities;
 import java.io.File;
 import java.io.IOException;
+import javax.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class TagImportRoutes {
     private static final Logger logger = LoggerFactory.getLogger(TagImportRoutes.class.getName());
@@ -34,14 +31,16 @@ public class TagImportRoutes {
     }
 
     public void mountRoutes() {
-        this.routes.newRoute("/tags/import")
+        this.routes
+                .newRoute("/tags/import")
                 .handler(this::importTagConfiguration)
                 .type(TYPE_JSON)
                 .method(POST)
                 .mount();
     }
 
-    public JsonObject importTagConfiguration(RequestContext requestContext, HttpServletResponse httpServletResponse) {
+    public JsonObject importTagConfiguration(
+            RequestContext requestContext, HttpServletResponse httpServletResponse) {
         JsonObject responseObject = new JsonObject();
         try {
             String provider = requestContext.getParameter("provider");
@@ -79,8 +78,14 @@ public class TagImportRoutes {
                 sourcePath = writeTempFile(jsonBody);
             }
 
-            responseObject = TagImportUtilities.importTagsFromSource(
-                    tagManager, provider, baseTagPath, sourcePath, collisionPolicy, exportMode);
+            responseObject =
+                    TagImportUtilities.importTagsFromSource(
+                            tagManager,
+                            provider,
+                            baseTagPath,
+                            sourcePath,
+                            collisionPolicy,
+                            exportMode);
 
             if (ExportMode.SINGLE_FILE.getCode().equals(exportMode)
                     && !sourcePath.equals(requestContext.getParameter("filePath"))) {
@@ -95,7 +100,8 @@ public class TagImportRoutes {
 
     private String writeTempFile(String jsonContent) throws IOException {
         File tempFile = File.createTempFile("tag_import_", ".json");
-        FileUtilities.saveJsonToFile(TagUtilities.stringToJson(jsonContent).getAsJsonObject(),
+        FileUtilities.saveJsonToFile(
+                TagUtilities.stringToJson(jsonContent).getAsJsonObject(),
                 tempFile.getAbsolutePath());
         return tempFile.getAbsolutePath();
     }
