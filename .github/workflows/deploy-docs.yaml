@@ -5,6 +5,13 @@ on:
     branches: [ main ]
     paths: [ 'docs/**' ]
 
+permissions:
+  contents: read
+
 jobs:
   deploy:
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     uses: bw-design-group/workflows/.github/workflows/deploy-docusaurus-docs.yaml@main
